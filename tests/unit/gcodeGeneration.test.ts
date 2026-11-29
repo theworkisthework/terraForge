@@ -4,7 +4,10 @@ import {
   collectGeometry,
   remapLayerMetadata,
 } from "../../src/workers/generation/collect";
-import { resolveGenerationSettings } from "../../src/workers/generation/document";
+import {
+  emitHeader,
+  resolveGenerationSettings,
+} from "../../src/workers/generation/document";
 import {
   createGcodeOptions,
   createMachineConfig,
@@ -367,5 +370,33 @@ describe("resolveGenerationSettings pen delays", () => {
     expect(resolveGenerationSettings(config, undefined).drawSpeed).toBe(
       config.drawSpeed,
     );
+  });
+});
+
+describe("bed mesh G-code metadata", () => {
+  it("keeps imported mesh names on a single safe comment line", () => {
+    const mesh = {
+      version: 1 as const,
+      name: "mesh\r\nG0 Z-100\n;",
+      xPoints: 2,
+      yPoints: 2,
+      widthMM: 10,
+      heightMM: 10,
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 10, y: 0, z: 0 },
+        { x: 0, y: 10, z: 0 },
+        { x: 10, y: 10, z: 0 },
+      ],
+      createdAt: "",
+    };
+    const zPenConfig = { ...config, penUpCommand: "G0 Z15", penDownCommand: "G0 Z0" };
+    const settings = resolveGenerationSettings(zPenConfig, createGcodeOptions({ bedMesh: mesh }));
+    const lines: string[] = [];
+
+    emitHeader(lines, zPenConfig, createGcodeOptions(), settings);
+
+    expect(lines).toContain("; Bed mesh : yes (mesh G0 Z-100 ;)");
+    expect(lines.some((line) => line === "G0 Z-100")).toBe(false);
   });
 });

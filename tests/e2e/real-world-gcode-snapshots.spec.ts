@@ -35,6 +35,7 @@ function normalizeGcodeForSnapshot(gcode: string): string {
     .replace(/^; Weed bd\s+:.*\n?/gm, "")
     // Pass timings in the optimiser stats vary from run to run.
     .replace(/^(; (?:Sort|Join|Weed pass|Blade cmp)\s*: )\d+ ms/gm, "$1<n> ms")
+    .replace(/^; Bed mesh\s+:.*\n?/gm, "")
     .trim();
 }
 
