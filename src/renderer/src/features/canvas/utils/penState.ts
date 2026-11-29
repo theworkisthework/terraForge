@@ -19,10 +19,13 @@ interface PenCommands {
 }
 
 interface StatusLike {
-  mpos: { z: number };
-  wpos?: { z: number };
+  mpos: { x: number; y: number; z: number };
+  wpos?: { x: number; y: number; z: number };
   spindleSpeed?: number;
 }
+
+/** Bed mesh Z offset at a work X/Y, as jobs generated with the mesh apply it. */
+export type MeshOffsetAt = (x: number, y: number) => number;
 
 interface ParsedPenCommand {
   /** Last Z word, if any. */
@@ -77,6 +80,7 @@ function nearer(upDistance: number, downDistance: number): PenState {
 export function penStateFromStatus(
   commands: PenCommands,
   status: StatusLike | null | undefined,
+  meshOffsetAt?: MeshOffsetAt | null,
 ): PenState {
   if (!status) return "unknown";
   const up = parsePenCommand(commands.penUpCommand);
@@ -87,15 +91,21 @@ export function penStateFromStatus(
   // up, and anything past pen-down (pressing harder) is still down. Each
   // command is read in its own frame, so a G53 command uses machine Z.
   if (up.z !== null && down.z !== null) {
-    const workZ = (status.wpos ?? status.mpos).z;
-    const liveZ = down.machineZ ? status.mpos.z : workZ;
+    const work = status.wpos ?? status.mpos;
+    const liveZ = down.machineZ ? status.mpos.z : work.z;
     // Pen-up Z in pen-down's frame (the work offset is MPos − WPos).
-    const wcoZ = status.mpos.z - workZ;
+    const wcoZ = status.mpos.z - work.z;
     const upZ =
       up.machineZ === down.machineZ ? up.z : up.machineZ ? up.z - wcoZ : up.z + wcoZ;
     const gap = upZ - down.z;
     if (!Number.isFinite(gap) || gap === 0 || !Number.isFinite(liveZ)) return "unknown";
-    const towardsUp = (liveZ - down.z) * Math.sign(gap);
+    const sign = Math.sign(gap);
+    // A job generated with the bed mesh shifts pen-down by the mesh offset
+    // here; jogs and jobs without it don't. Down counts from whichever of
+    // the two heights is further towards pen-up, so neither reads as up.
+    const offset = meshOffsetAt?.(work.x, work.y) ?? 0;
+    const meshLift = Number.isFinite(offset) ? Math.max(0, offset * sign) : 0;
+    const towardsUp = (liveZ - down.z) * sign - meshLift;
     const margin = Math.min(PEN_DOWN_MARGIN_MM, Math.abs(gap) / 2);
     return towardsUp <= margin ? "down" : "up";
   }

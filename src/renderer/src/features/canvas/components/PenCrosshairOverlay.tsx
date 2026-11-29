@@ -1,7 +1,9 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Crosshair } from "lucide-react";
 import { MM_TO_PX, PAD } from "../constants";
 import { penStateFromStatus, type PenState } from "../utils/penState";
+import { createBedMeshInterpolator } from "../../../../../types/bedMesh";
+import type { MachineConfig } from "../../../../../types";
 
 interface MachineStatusLike {
   raw?: string;
@@ -31,9 +33,9 @@ interface PenCrosshairOverlayProps {
   isBottom: boolean;
   bedW: number;
   bedH: number;
-  /** The active machine's pen commands, used to tell up from down. */
-  penUpCommand?: string;
-  penDownCommand?: string;
+  /** The active machine: its pen commands tell up from down, and its bed
+   *  mesh (when jobs are generated with it) shifts the pen-down height. */
+  machine?: Pick<MachineConfig, "penUpCommand" | "penDownCommand" | "bedMesh" | "bedMeshEnabled">;
 }
 
 export function PenCrosshairOverlay({
@@ -46,10 +48,11 @@ export function PenCrosshairOverlay({
   isBottom,
   bedW,
   bedH,
-  penUpCommand = "",
-  penDownCommand = "",
+  machine,
 }: PenCrosshairOverlayProps) {
   const penWcoRef = useRef({ x: 0, y: 0, z: 0 });
+  const bedMesh = machine?.bedMeshEnabled ? machine.bedMesh : undefined;
+  const meshOffsetAt = useMemo(() => createBedMeshInterpolator(bedMesh), [bedMesh]);
 
   if (!connected || !machineStatus || containerW <= 0) return null;
 
@@ -84,7 +87,14 @@ export function PenCrosshairOverlay({
       ? PAD + (bedH - penY) * MM_TO_PX
       : PAD + penY * MM_TO_PX;
 
-  const penState = penStateFromStatus({ penUpCommand, penDownCommand }, machineStatus);
+  const penState = penStateFromStatus(
+    {
+      penUpCommand: machine?.penUpCommand ?? "",
+      penDownCommand: machine?.penDownCommand ?? "",
+    },
+    machineStatus,
+    meshOffsetAt,
+  );
   const look = PEN_STATE_STYLE[penState];
 
   const sx = vp.panX + svgX * vp.zoom;

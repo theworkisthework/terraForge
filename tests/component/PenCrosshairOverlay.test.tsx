@@ -1,8 +1,33 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { PenCrosshairOverlay } from "@renderer/features/canvas/components/PenCrosshairOverlay";
+import type { BedMesh } from "../../src/types";
 
-function renderAt(z: number, penUpCommand = "G0Z15", penDownCommand = "G0Z0") {
+function flatMesh(z: number): BedMesh {
+  return {
+    version: 1,
+    name: `flat ${z}`,
+    xPoints: 2,
+    yPoints: 2,
+    widthMM: 200,
+    heightMM: 200,
+    points: [
+      { x: 0, y: 0, z },
+      { x: 200, y: 0, z },
+      { x: 0, y: 200, z },
+      { x: 200, y: 200, z },
+    ],
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+function renderAt(
+  z: number,
+  penUpCommand = "G0Z15",
+  penDownCommand = "G0Z0",
+  bedMesh?: BedMesh,
+  bedMeshEnabled = true,
+) {
   render(
     <PenCrosshairOverlay
       connected
@@ -18,8 +43,7 @@ function renderAt(z: number, penUpCommand = "G0Z15", penDownCommand = "G0Z0") {
       isBottom={false}
       bedW={200}
       bedH={200}
-      penUpCommand={penUpCommand}
-      penDownCommand={penDownCommand}
+      machine={{ penUpCommand, penDownCommand, bedMesh, bedMeshEnabled }}
     />,
   );
   return screen.getByRole("img");
@@ -44,5 +68,15 @@ describe("PenCrosshairOverlay pen state", () => {
     const marker = renderAt(0, "M63 P0", "M62 P0");
     expect(marker).toHaveAttribute("data-pen-state", "unknown");
     expect(marker.querySelector("circle[fill]")).toBeNull();
+  });
+
+  it("reads a pen lifted by the bed mesh as lowered", () => {
+    const mesh = flatMesh(0.7);
+    expect(renderAt(0.7, "G0Z15", "G0Z0", mesh)).toHaveAttribute("data-pen-state", "down");
+  });
+
+  it("ignores a bed mesh that is switched off", () => {
+    const marker = renderAt(0.7, "G0Z15", "G0Z0", flatMesh(0.7), false);
+    expect(marker).toHaveAttribute("data-pen-state", "up");
   });
 });

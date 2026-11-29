@@ -205,8 +205,7 @@ export function PlotCanvas() {
         isBottom={isBottom}
         bedW={bedW}
         bedH={bedH}
-        penUpCommand={activeConfig?.penUpCommand}
-        penDownCommand={activeConfig?.penDownCommand}
+        machine={activeConfig}
       />
 
       <PlotCanvasControls

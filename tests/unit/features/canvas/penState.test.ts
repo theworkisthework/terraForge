@@ -4,9 +4,9 @@ import {
   penStateFromStatus,
 } from "../../../../src/renderer/src/features/canvas/utils/penState";
 
-const at = (z: number, extra: { mz?: number; spindle?: number } = {}) => ({
-  mpos: { z: extra.mz ?? z },
-  wpos: { z },
+const at = (z: number, extra: { mz?: number; spindle?: number; x?: number } = {}) => ({
+  mpos: { x: extra.x ?? 0, y: 0, z: extra.mz ?? z },
+  wpos: { x: extra.x ?? 0, y: 0, z },
   spindleSpeed: extra.spindle,
 });
 
@@ -63,6 +63,32 @@ describe("penStateFromStatus", () => {
     const mixed = { penUpCommand: "G53 G0Z25", penDownCommand: "G0Z0" };
     expect(penStateFromStatus(mixed, at(0, { mz: 10 }))).toBe("down");
     expect(penStateFromStatus(mixed, at(2, { mz: 12 }))).toBe("up");
+  });
+
+  it("allows for the bed mesh lifting pen-down where the bed is high", () => {
+    // Mesh rises 0.1mm per mm of X: +0.8mm at X=8.
+    const mesh = (x: number) => x * 0.1;
+    expect(penStateFromStatus(servo, at(0.8, { x: 8 }), mesh)).toBe("down");
+    expect(penStateFromStatus(servo, at(1.0, { x: 8 }), mesh)).toBe("down");
+    expect(penStateFromStatus(servo, at(1.1, { x: 8 }), mesh)).toBe("up");
+    // Without the mesh the same height reads as raised.
+    expect(penStateFromStatus(servo, at(0.8, { x: 8 }))).toBe("up");
+    // A jog to plain pen-down Z still reads as down with the mesh on.
+    expect(penStateFromStatus(servo, at(0, { x: 8 }), mesh)).toBe("down");
+  });
+
+  it("keeps plain pen-down as down where the mesh is low", () => {
+    const mesh = () => -0.5;
+    expect(penStateFromStatus(servo, at(-0.5), mesh)).toBe("down"); // meshed job
+    expect(penStateFromStatus(servo, at(0), mesh)).toBe("down"); // jog / unmeshed file
+    expect(penStateFromStatus(servo, at(0.3), mesh)).toBe("up");
+  });
+
+  it("applies the mesh the right way when Z is inverted", () => {
+    const inverted = { penUpCommand: "G0 Z-5", penDownCommand: "G0 Z5" };
+    // Lifting is towards -Z here, so a -0.6 offset is a lift.
+    expect(penStateFromStatus(inverted, at(4.4), () => -0.6)).toBe("down");
+    expect(penStateFromStatus(inverted, at(4.4), () => 0.6)).toBe("up");
   });
 
   it("reads M3 S solenoids from the reported spindle speed", () => {
