@@ -32,7 +32,8 @@ export function MachineConfigDialog({ onClose }: Props) {
 
   const { machineStore, selectedId, isNew, pendingPenType, setPendingPenType } =
     controller;
-  const { connected } = machineStore;
+  const { connected, activeConfigId } = machineStore;
+  const isAlreadyActive = !isNew && !!selectedId && selectedId === activeConfigId;
   // No Escape-to-close: it would throw away unsaved edits on a stray keypress.
   const { ref, onKeyDown } = useModalFocus<HTMLDivElement>();
 
@@ -82,14 +83,17 @@ export function MachineConfigDialog({ onClose }: Props) {
           {activeTab === "machines" ? (
             <div className="flex items-center gap-3 px-6 py-4 border-t border-border-ui">
               <Button
+                variant="success"
+                size="lg"
                 onClick={controller.handleActivate}
-                disabled={!selectedId || isNew || connected}
+                disabled={!selectedId || isNew || connected || isAlreadyActive}
                 title={
                   connected
                     ? "Disconnect before switching the active machine"
-                    : undefined
+                    : isAlreadyActive
+                      ? "This is already the active machine"
+                      : undefined
                 }
-                className="px-4 py-2 text-sm bg-green-700 hover:bg-green-600 text-white rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Set as Active
               </Button>

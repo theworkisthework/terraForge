@@ -48,6 +48,7 @@ export function MachineConnectButton({ selectedId, isNew, isDirty }: Props) {
       >
         <Button
           variant="secondary"
+          size="lg"
           className="hover:bg-accent"
           disabled={busy}
           onClick={async () => {
@@ -79,6 +80,7 @@ export function MachineConnectButton({ selectedId, isNew, isDirty }: Props) {
     >
       <Button
         variant="primary"
+        size="lg"
         disabled={!!blocker || busy || !activeConfig}
         onClick={async () => {
           if (!activeConfig) return;

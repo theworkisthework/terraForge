@@ -27,10 +27,36 @@ describe("machineStore", () => {
     expect(useMachineStore.getState().activeConfigId).toBe("m1");
   });
 
-  it("preserves activeConfigId when already set", () => {
-    useMachineStore.setState({ activeConfigId: "existing" });
+  it("keeps the active machine when it is not the first config", () => {
+    useMachineStore.setState({ activeConfigId: "m2" });
+    useMachineStore
+      .getState()
+      .setConfigs([createMachineConfig({ id: "m1" }), createMachineConfig({ id: "m2" })]);
+    expect(useMachineStore.getState().activeConfigId).toBe("m2");
+  });
+
+  it("falls back to the first config when the active machine no longer exists", () => {
+    useMachineStore.setState({ activeConfigId: "gone" });
     useMachineStore.getState().setConfigs([createMachineConfig({ id: "m1" })]);
-    expect(useMachineStore.getState().activeConfigId).toBe("existing");
+    expect(useMachineStore.getState().activeConfigId).toBe("m1");
+  });
+
+  it("saves the active machine so the next session starts with it", () => {
+    useMachineStore.getState().setActiveConfigId("m2");
+    const saved = JSON.parse(localStorage.getItem("terraforge-machine") ?? "{}");
+    expect(saved.state).toEqual({ activeConfigId: "m2" });
+  });
+
+  it("restores the saved active machine on rehydrate", async () => {
+    localStorage.setItem(
+      "terraforge-machine",
+      JSON.stringify({ state: { activeConfigId: "m2" }, version: 0 }),
+    );
+    await useMachineStore.persist.rehydrate();
+    useMachineStore
+      .getState()
+      .setConfigs([createMachineConfig({ id: "m1" }), createMachineConfig({ id: "m2" })]);
+    expect(useMachineStore.getState().activeConfigId).toBe("m2");
   });
 
   // ── setActiveConfigId ───────────────────────────────────────────────────

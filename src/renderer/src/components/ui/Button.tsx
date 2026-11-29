@@ -8,6 +8,7 @@ export type ButtonVariant =
   | "ghost" // text-content-faint hover:text-content (no bg)
   | "ghost-hover" // text-content-muted hover:text-content hover:bg-secondary/40
   | "danger" // bg-red-800 hover:bg-red-700 text-white
+  | "success" // bg-green-700 hover:bg-green-600 text-white
   | "toggle"; // selected ? accent : secondary
 
 export type ButtonSize =
@@ -39,6 +40,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost: "text-content-faint hover:text-content",
   "ghost-hover": "text-content-muted hover:text-content hover:bg-secondary/40",
   danger: "bg-red-800 hover:bg-red-700 text-white",
+  success: "bg-green-700 hover:bg-green-600 text-white",
   toggle: "", // handled dynamically
 };
 
