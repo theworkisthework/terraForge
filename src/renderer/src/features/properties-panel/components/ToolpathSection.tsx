@@ -15,6 +15,7 @@ import {
 } from "../../../components/GcodePreviewDialog";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import { estimateDuration, formatBytes } from "../utils/toolpathMetrics";
+import { SLIDER_STEPS, sliderToWidth, widthToSlider } from "./StrokeWidthSection";
 
 /**
  * Lucide has no "palette-off" glyph, so overlay the same diagonal slash that
@@ -116,12 +117,13 @@ function ToolpathDetails({
         </span>
         <input
           type="range"
-          min={0.1}
-          max={10}
-          step={0.1}
-          value={penWidthMM}
+          min={0}
+          max={SLIDER_STEPS}
+          step={1}
+          value={widthToSlider(penWidthMM)}
+          aria-valuetext={`${Math.round(penWidthMM * 100) / 100} mm`}
           disabled={hairline}
-          onChange={(e) => onSetPenWidthMM(Number(e.target.value))}
+          onChange={(e) => onSetPenWidthMM(sliderToWidth(Number(e.target.value)))}
           className="min-w-0 accent-accent disabled:opacity-50 disabled:cursor-not-allowed"
           aria-label="Toolpath pen width"
         />

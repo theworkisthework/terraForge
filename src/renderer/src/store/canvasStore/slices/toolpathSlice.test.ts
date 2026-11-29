@@ -161,4 +161,25 @@ describe("toolpathSlice", () => {
     store.getState().setToolpathOpacity(2);
     expect(store.getState().toolpathOpacity).toBe(1);
   });
+
+  it("setToolpathPenWidthMM clamps to the stroke width limits", () => {
+    const store = makeStore();
+    expect(store.getState().toolpathPenWidthMM).toBe(0.5);
+
+    store.getState().setToolpathPenWidthMM(25);
+    expect(store.getState().toolpathPenWidthMM).toBe(25);
+
+    store.getState().setToolpathPenWidthMM(0);
+    expect(store.getState().toolpathPenWidthMM).toBe(0.01);
+
+    store.getState().setToolpathPenWidthMM(500);
+    expect(store.getState().toolpathPenWidthMM).toBe(100);
+  });
+
+  it("setToolpathHairline toggles the hairline preview", () => {
+    const store = makeStore();
+    expect(store.getState().toolpathHairline).toBe(false);
+    store.getState().setToolpathHairline(true);
+    expect(store.getState().toolpathHairline).toBe(true);
+  });
 });

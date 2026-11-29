@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ToolpathSection } from "./ToolpathSection";
+import { widthToSlider } from "./StrokeWidthSection";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 
 function buildToolpath(patch: Partial<GcodeToolpath> = {}): GcodeToolpath {
@@ -223,9 +224,10 @@ describe("ToolpathSection", () => {
     );
 
     const width = screen.getByRole("slider", { name: "Toolpath pen width" });
-    expect(width).toHaveValue("0.8");
+    expect(width).toHaveValue(String(widthToSlider(0.8)));
+    expect(width).toHaveAttribute("aria-valuetext", "0.8 mm");
     expect(screen.getByText("0.8mm")).toBeDefined();
-    fireEvent.change(width, { target: { value: "2" } });
+    fireEvent.change(width, { target: { value: String(widthToSlider(2)) } });
     expect(onSetPenWidthMM).toHaveBeenCalledWith(2);
 
     fireEvent.click(screen.getByRole("switch", { name: "Hairline" }));
