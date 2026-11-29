@@ -11,7 +11,7 @@ import { useImportDragDrop } from "../hooks/useImportDragDrop";
 import { usePanelExpansionState } from "../hooks/usePanelExpansionState";
 import { usePanelNameEditing } from "../hooks/usePanelNameEditing";
 import { usePropertiesPanelDerivedData } from "../hooks/usePropertiesPanelDerivedData";
-import { useSyncedStrokeWidth } from "../hooks/useSyncedStrokeWidth";
+import { useSyncedStrokePreview } from "../hooks/useSyncedStrokePreview";
 
 /**
  * Scrollable body content of the Properties panel.
@@ -38,7 +38,7 @@ function useImportsListProps(store: StoreBindings, derived: DerivedData): Import
     setCollapsedGroupIds: expansion.setCollapsedGroupIds,
   });
   const naming = usePanelNameEditing({ updateImport: store.updateImport, updateLayerGroup: store.updateLayerGroup });
-  const syncStrokeWidth = useSyncedStrokeWidth({
+  const syncStrokePreview = useSyncedStrokePreview({
     imports: store.imports,
     layerGroups: store.layerGroups,
     importGroupId: derived.importGroupId,
@@ -85,7 +85,7 @@ function useImportsListProps(store: StoreBindings, derived: DerivedData): Import
     onRemovePath: store.removePath,
     onRemoveLayerGroup: store.removeLayerGroup,
     onApplyHatch: store.applyHatch,
-    onSyncStrokeWidth: syncStrokeWidth,
+    onSyncStrokePreview: syncStrokePreview,
     onToggleCentreMarker: store.toggleCentreMarker,
     onTemplateAlignEnabledChange: inspector.setTemplateAlignEnabled,
     onTemplateAlignTargetChange: inspector.setTemplateAlignTarget,

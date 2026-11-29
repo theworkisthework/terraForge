@@ -8,6 +8,8 @@ describe("StrokeWidthSection", () => {
       <StrokeWidthSection
         strokeWidthMM={undefined}
         defaultStrokeWidthMM={0.5}
+        hairline={false}
+        onChangeHairline={() => {}}
         onChangeStrokeWidth={() => {}}
       />,
     );
@@ -23,6 +25,8 @@ describe("StrokeWidthSection", () => {
       <StrokeWidthSection
         strokeWidthMM={1}
         defaultStrokeWidthMM={0.5}
+        hairline={false}
+        onChangeHairline={() => {}}
         onChangeStrokeWidth={onChangeStrokeWidth}
       />,
     );
@@ -37,5 +41,39 @@ describe("StrokeWidthSection", () => {
       { target: { value: "3.1" } },
     );
     expect(onChangeStrokeWidth).toHaveBeenCalledWith(3.1);
+  });
+
+  it("toggles the hairline preview and disables the width while it is on", () => {
+    const onChangeHairline = vi.fn();
+    const { rerender } = render(
+      <StrokeWidthSection
+        strokeWidthMM={1}
+        defaultStrokeWidthMM={0.5}
+        hairline={false}
+        onChangeStrokeWidth={() => {}}
+        onChangeHairline={onChangeHairline}
+      />,
+    );
+
+    const toggle = screen.getByRole("switch", { name: "Hairline preview" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("slider", { name: "Stroke width" })).toBeEnabled();
+    fireEvent.click(toggle);
+    expect(onChangeHairline).toHaveBeenCalledWith(true);
+
+    rerender(
+      <StrokeWidthSection
+        strokeWidthMM={1}
+        defaultStrokeWidthMM={0.5}
+        hairline
+        onChangeStrokeWidth={() => {}}
+        onChangeHairline={onChangeHairline}
+      />,
+    );
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("slider", { name: "Stroke width" })).toBeDisabled();
+    expect(screen.getByRole("spinbutton", { name: "Stroke width value" })).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(onChangeHairline).toHaveBeenLastCalledWith(false);
   });
 });

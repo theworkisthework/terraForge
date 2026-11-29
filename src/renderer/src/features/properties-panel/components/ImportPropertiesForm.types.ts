@@ -1,4 +1,5 @@
 import type { SvgImport } from "../../../../../types";
+import type { StrokePreviewChanges } from "../hooks/useSyncedStrokePreview";
 import type { OriginType } from "../../../../../types";
 import type { RotStep } from "../utils/rotation";
 
@@ -29,7 +30,7 @@ export interface ImportPropertiesFormProps {
   onCloseStepFlyout: () => void;
   onSelectRotStep: (s: RotStep) => void;
   onToggleCentreMarker: () => void;
-  onChangeStrokeWidth: (value: number) => void;
+  onChangeStrokePreview: (changes: StrokePreviewChanges) => void;
   onApplyHatch: (
     importId: string,
     spacingMM: number,

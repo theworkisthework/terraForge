@@ -5,7 +5,7 @@ import {
 } from "../../../../../types";
 import { selectionShade, type PageColors } from "../../../utils/paper";
 import type { Vp } from "../types";
-import { LOD_PX, MM_TO_PX, PAD } from "../constants";
+import { HAIRLINE_PX, LOD_PX, MM_TO_PX, PAD } from "../constants";
 import { scaleHexColor } from "./geometry";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import type { BitmapPreviewRasterizer } from "../bitmapPreview/previewRasterizer";
@@ -275,7 +275,7 @@ export function drawImportsLayer({
     const isImpSelected = isSelected(imp);
 
     ctx.save();
-    applyImportTransform(ctx, imp, [vpA, vpE, vpF], isBottom, canvasH);
+    const { impSX, impSY } = applyImportTransform(ctx, imp, [vpA, vpE, vpF], isBottom, canvasH);
     ctx.setLineDash([]);
 
     const { outlineColor, hatchColor } = importColors(isImpSelected, groupColorMap.get(imp.id), page);
@@ -283,9 +283,15 @@ export function drawImportsLayer({
     // The pen's real width, in local units: the transform scales it with the
     // drawing, so zoomed out shows the coverage the plot will have rather
     // than lines many times heavier than the pen. Hatching is drawn by the
-    // same pen, so at the same width.
-    const mmPerUnit = Math.sqrt(Math.abs((imp.scaleX ?? imp.scale) * (imp.scaleY ?? imp.scale))) || 1;
-    ctx.lineWidth = (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit;
+    // same pen, so at the same width. A hairline preview undoes the
+    // transform's scale instead, for the same thin line at every zoom.
+    if (imp.strokeHairline) {
+      const devicePxPerUnit = vpA * Math.sqrt(Math.abs(impSX * impSY)) || 1;
+      ctx.lineWidth = (HAIRLINE_PX * dpr) / devicePxPerUnit;
+    } else {
+      const mmPerUnit = Math.sqrt(Math.abs((imp.scaleX ?? imp.scale) * (imp.scaleY ?? imp.scale))) || 1;
+      ctx.lineWidth = (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit;
+    }
     strokePaths(ctx, impCache.outline, impCache.outlineByColor, outlineColor, respectSvgColorsOnCanvas);
     strokePaths(ctx, impCache.hatch, impCache.hatchByColor, hatchColor, respectSvgColorsOnCanvas);
     ctx.restore();

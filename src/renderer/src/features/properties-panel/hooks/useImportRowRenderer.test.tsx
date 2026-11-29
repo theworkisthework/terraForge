@@ -75,7 +75,7 @@ describe("useImportRowRenderer", () => {
       onCloseStepFlyout: vi.fn(),
       onSelectRotStep: vi.fn(),
       onToggleCentreMarker: vi.fn(),
-      onSyncStrokeWidth: vi.fn(),
+      onSyncStrokePreview: vi.fn(),
       onApplyHatch: vi.fn(),
     };
 
@@ -93,7 +93,7 @@ describe("useImportRowRenderer", () => {
 
   it("binds update callbacks to the current import id", () => {
     const onUpdateImport = vi.fn();
-    const onSyncStrokeWidth = vi.fn();
+    const onSyncStrokePreview = vi.fn();
     const onUpdatePath = vi.fn();
 
     const args = {
@@ -142,7 +142,7 @@ describe("useImportRowRenderer", () => {
       onCloseStepFlyout: vi.fn(),
       onSelectRotStep: vi.fn(),
       onToggleCentreMarker: vi.fn(),
-      onSyncStrokeWidth,
+      onSyncStrokePreview,
       onApplyHatch: vi.fn(),
     };
 
@@ -155,8 +155,8 @@ describe("useImportRowRenderer", () => {
     });
     expect(onUpdateImport).toHaveBeenCalledWith("imp-a", { x: 5 });
 
-    (lastImportRowCardProps?.onChangeStrokeWidth as (v: number) => void)?.(0.8);
-    expect(onSyncStrokeWidth).toHaveBeenCalledWith("imp-a", 0.8);
+    (lastImportRowCardProps?.onChangeStrokePreview as (v: number) => void)?.(0.8);
+    expect(onSyncStrokePreview).toHaveBeenCalledWith("imp-a", 0.8);
 
     (
       lastImportRowCardProps?.onUpdatePathVisibility as (

@@ -1,6 +1,6 @@
-import { type SvgImport } from "../../../../../types";
+import { DEFAULT_STROKE_WIDTH_MM, type SvgImport } from "../../../../../types";
 import { BitmapPreviewRasterizer, isInkPathVisible } from "../bitmapPreview/previewRasterizer";
-import { MM_TO_PX, PAD } from "../constants";
+import { HAIRLINE_PX, MM_TO_PX, PAD } from "../constants";
 
 interface ImportLayerProps {
   imp: SvgImport;
@@ -27,6 +27,13 @@ export function ImportLayer({
   const cxSvg = left + bboxW / 2;
   const cySvg = top + bboxH / 2;
   const deg = imp.rotation ?? 0;
+
+  // The pen's real width in local units, so the stroke scales with the
+  // drawing like the canvas preview's; a hairline is a fixed screen width.
+  const mmPerUnit = Math.sqrt(Math.abs((imp.scaleX ?? imp.scale) * (imp.scaleY ?? imp.scale))) || 1;
+  const stroke = imp.strokeHairline
+    ? { strokeWidth: HAIRLINE_PX, vectorEffect: "non-scaling-stroke" as const }
+    : { strokeWidth: (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit };
 
   const groupTransform = [
     `translate(${cxSvg}, ${cySvg})`,
@@ -65,11 +72,9 @@ export function ImportLayer({
               // page beneath them), not the app's own dark canvas background
               // outside this group.
               //
-              // "darken" (component-wise min), not "multiply": these strokes
-              // use a constant on-screen width (vector-effect="non-scaling-
-              // stroke") against a fixed real-world turn spacing, so at low
-              // zoom or a small fit-to-template scale the turns visually
-              // merge and each channel's own coverage approaches ~100% solid
+              // "darken" (component-wise min), not "multiply": where turns
+              // merge (a pen wider than their spacing, or hairlines at low
+              // zoom) each channel's own coverage approaches ~100% solid
               // colour. "multiply" has no floor — several ~100%-covering
               // channels compound toward black regardless of the actual ink
               // colours (accurate for real overprinted ink, useless as a
@@ -87,10 +92,9 @@ export function ImportLayer({
                       d={path.d}
                       fill="none"
                       stroke={path.strokeColor ?? path.sourceColor ?? (selected ? "#60a0ff" : "#3a6aaa")}
-                      strokeWidth={(imp.strokeWidthMM ?? 0.5) * MM_TO_PX}
+                      {...stroke}
                       opacity={imp.bitmapPreviewOpacity ?? 1}
                       style={{ mixBlendMode: "darken" }}
-                      vectorEffect="non-scaling-stroke"
                       pointerEvents="none"
                     />
                   ))}
@@ -101,9 +105,8 @@ export function ImportLayer({
                 d={imp.bitmapRendererPath}
                 fill="none"
                 stroke={selected ? "#60a0ff" : "#3a6aaa"}
-                strokeWidth={(imp.strokeWidthMM ?? 0.5) * MM_TO_PX}
+                {...stroke}
                 opacity={imp.bitmapPreviewOpacity ?? 1}
-                vectorEffect="non-scaling-stroke"
                 pointerEvents="none"
               />
             )}

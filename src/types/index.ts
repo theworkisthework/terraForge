@@ -710,6 +710,10 @@ export interface SvgImport {
   /** Preview stroke width in mm — controls how thick paths appear on the canvas.
    *  Does not affect G-code output. Defaults to DEFAULT_STROKE_WIDTH_MM. */
   strokeWidthMM?: number;
+  /** Preview as constant-width hairlines instead of at `strokeWidthMM` — for
+   *  checking geometry on dense imports, where true-width lines merge. Does
+   *  not affect G-code output. Defaults to false. */
+  strokeHairline?: boolean;
   /** Logical layers detected from the source SVG (e.g. Inkscape sub-layers).
    *  Each `SvgPath.layer` is the `id` of its containing `SvgLayer`.
    *  Absent for SVGs with no detectable layer groups. */

@@ -138,6 +138,12 @@ describe("drawImportsLayer", () => {
       const imp = makeBaseImport({ scale: 0.25, strokeWidthMM: 0.5, paths: [{ id: "p", d: "M0 0 L1 1", svgSource: "", visible: true }] });
       expect(draw([imp]).strokes[0][1]).toBe(2);
     });
+
+    it("strokes a hairline preview at one screen pixel, whatever the pen", () => {
+      // Local units are 0.25 mm × MM_TO_PX = 0.75 screen pixels at zoom 1.
+      const imp = makeBaseImport({ scale: 0.25, strokeWidthMM: 3, strokeHairline: true, paths: [{ id: "p", d: "M0 0 L1 1", svgSource: "", visible: true }] });
+      expect(draw([imp]).strokes[0][1]).toBeCloseTo(1 / 0.75);
+    });
   });
 
   it("fills no paper and uses the default blues without a page", () => {

@@ -106,7 +106,7 @@ const baseProps = {
   onRemovePath: vi.fn(),
   onRemoveLayerGroup: vi.fn(),
   onApplyHatch: vi.fn(),
-  onSyncStrokeWidth: vi.fn(),
+  onSyncStrokePreview: vi.fn(),
   onToggleCentreMarker: vi.fn(),
   onTemplateAlignEnabledChange: vi.fn(),
   onTemplateAlignTargetChange: vi.fn(),

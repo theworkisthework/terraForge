@@ -1,5 +1,6 @@
 import type { SvgImport, SvgPath } from "../../../../../types";
 import { isLightPaper, selectionShade, type PageColors } from "../../../utils/paper";
+import { HAIRLINE_PX } from "../constants";
 import type { LocalRect, RasterReply, RasterRequest, RasterWorkerRequest } from "./rasterProtocol";
 
 /**
@@ -152,6 +153,20 @@ function visibleLocalRect(transform: DOMMatrix, width: number, height: number): 
   const x = Math.min(...xs);
   const y = Math.min(...ys);
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+/**
+ * The pen's real width in local units (source pixels), so the preview's ink
+ * coverage matches the plot's at every zoom — a fixed on-screen width drew
+ * lines many times too thick when zoomed out, darkening the preview. Null for
+ * a hairline preview, whose width depends on each image's scale instead (see
+ * `send`), so a zoom only re-rasterises once the view settles, as any
+ * sharpening does.
+ */
+function penLineWidth(imp: SvgImport): number | null {
+  if (imp.strokeHairline) return null;
+  const mmPerUnit = Math.sqrt(Math.abs((imp.scaleX ?? imp.scale) * (imp.scaleY ?? imp.scale))) || 1;
+  return (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit;
 }
 
 export class BitmapPreviewRasterizer {
@@ -351,7 +366,7 @@ export class BitmapPreviewRasterizer {
     return selected ? SELECTED_COLOR : UNSELECTED_COLOR;
   }
 
-  private styleKey(geometry: Geometry, lineWidth: number, color: string): string {
+  private styleKey(geometry: Geometry, lineWidth: number | "hairline", color: string): string {
     // A single-colour preview is tinted, so its colour is not part of the
     // drawn shape; a layered one only depends on it for uncoloured layers.
     return `${lineWidth}|${geometry.mask ? "mask" : "inks"}|${geometry.paper?.blend ?? ""}|${geometry.usesFallback ? color : ""}`;
@@ -370,13 +385,9 @@ export class BitmapPreviewRasterizer {
     const { transform, width, height, imp, selected, page } = view;
     const bounds = { x: imp.viewBoxX ?? 0, y: imp.viewBoxY ?? 0, w: imp.svgWidth, h: imp.svgHeight };
     const screenScale = Math.sqrt(Math.abs(transform.a * transform.d - transform.b * transform.c));
-    // The pen's real width in local units (source pixels), so the preview's
-    // ink coverage matches the plot's at every zoom — a fixed on-screen width
-    // drew lines many times too thick when zoomed out, darkening the preview.
-    const mmPerUnit = Math.sqrt(Math.abs((imp.scaleX ?? imp.scale) * (imp.scaleY ?? imp.scale))) || 1;
-    const lineWidth = (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit;
+    const lineWidth = penLineWidth(imp);
     const color = this.colorFor(selected, page);
-    const styleKey = this.styleKey(geometry, lineWidth, color);
+    const styleKey = this.styleKey(geometry, lineWidth ?? "hairline", color);
 
     // Overview: the whole import, as sharp as the screen needs, up to a cap.
     const overviewCap = OVERVIEW_MAX_SIDE / Math.max(bounds.w, bounds.h);
@@ -447,7 +458,8 @@ export class BitmapPreviewRasterizer {
     geometry: Geometry,
     wanted: Wanted,
     styleKey: string,
-    lineWidth: number,
+    /** In local units; null for a hairline, which is a fixed screen width. */
+    lineWidth: number | null,
     color: string,
   ): void {
     const current = slot.pending;
@@ -463,7 +475,9 @@ export class BitmapPreviewRasterizer {
       layers: this.workerGeometry.has(geometry.key) ? undefined : geometry.layers,
       region: wanted.region,
       scale: wanted.scale,
-      lineWidth,
+      // `scale` is image pixels per local unit, and the image is shown at
+      // about one image pixel per device pixel.
+      lineWidth: lineWidth ?? (HAIRLINE_PX * (globalThis.devicePixelRatio || 1)) / wanted.scale,
       mask: geometry.mask,
       color,
       blend: geometry.mask ? "source-over" : (geometry.paper?.blend ?? "darken"),

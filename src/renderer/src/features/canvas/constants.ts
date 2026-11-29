@@ -5,6 +5,7 @@
 // Coordinate transformation
 export const MM_TO_PX = 3; // internal SVG scale: 3 px per mm
 export const PAD = 30; // margin around bed in SVG pixels
+export const HAIRLINE_PX = 1; // import preview line width in hairline mode, in screen (CSS) pixels
 
 // Viewport zoom
 export const MIN_ZOOM = 0.05;

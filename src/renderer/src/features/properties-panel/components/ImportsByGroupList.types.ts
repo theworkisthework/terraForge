@@ -1,4 +1,5 @@
 import type { DragEvent } from "react";
+import type { StrokePreviewChanges } from "../hooks/useSyncedStrokePreview";
 import type {
   LayerGroup,
   OriginType,
@@ -75,7 +76,7 @@ export interface ImportsByGroupListProps {
     angleDeg: number,
     enabled: boolean,
   ) => void;
-  onSyncStrokeWidth: (importId: string, widthMM: number) => void;
+  onSyncStrokePreview: (importId: string, changes: StrokePreviewChanges) => void;
   onToggleCentreMarker: () => void;
   onTemplateAlignEnabledChange: (v: boolean) => void;
   onTemplateAlignTargetChange: (v: "page" | "margin") => void;
