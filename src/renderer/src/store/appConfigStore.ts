@@ -14,6 +14,7 @@ interface AppConfigState {
   vinylCornerAngleThresholdDeg: number;
   vinylMicroJogMagnitudeMM: number;
   showInkServiceStationsOnCanvas: boolean;
+  showGrid: boolean;
   setEnablePerPathPasses: (enabled: boolean) => void;
   setDebugLoggingEnabled: (enabled: boolean) => void;
   setShowConsoleTimestamps: (enabled: boolean) => void;
@@ -25,6 +26,7 @@ interface AppConfigState {
   setVinylCornerAngleThresholdDeg: (value: number) => void;
   setVinylMicroJogMagnitudeMM: (value: number) => void;
   setShowInkServiceStationsOnCanvas: (enabled: boolean) => void;
+  setShowGrid: (visible: boolean) => void;
 }
 
 export const useAppConfigStore = create<AppConfigState>()(
@@ -41,6 +43,7 @@ export const useAppConfigStore = create<AppConfigState>()(
       vinylCornerAngleThresholdDeg: 10,
       vinylMicroJogMagnitudeMM: 0.02,
       showInkServiceStationsOnCanvas: false,
+      showGrid: true,
       setEnablePerPathPasses: (enabled) =>
         set({ enablePerPathPasses: enabled }),
       setDebugLoggingEnabled: (enabled) =>
@@ -63,6 +66,7 @@ export const useAppConfigStore = create<AppConfigState>()(
         set({ vinylMicroJogMagnitudeMM: Math.max(0, value) }),
       setShowInkServiceStationsOnCanvas: (enabled) =>
         set({ showInkServiceStationsOnCanvas: enabled }),
+      setShowGrid: (visible) => set({ showGrid: visible }),
     }),
     {
       name: "terraforge-app-config",

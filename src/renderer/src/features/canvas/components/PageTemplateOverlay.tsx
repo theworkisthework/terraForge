@@ -68,40 +68,55 @@ export function PageTemplateOverlay({
   const mW = rectW - marginPx * 2;
   const mH = rectH - marginPx * 2;
 
+  // Amber so the page reads apart from the blue-grey grid. The margin band is
+  // tinted as well as outlined: G-code clips to it by default, and an outline
+  // alone disappears when it lands on a grid line.
+  const pageColor = "#f59e0b";
+  const hasMargin = mW > 0 && mH > 0;
+
   return (
     <g pointerEvents="none">
+      {hasMargin && (
+        <path
+          data-testid="page-margin-band"
+          d={`M${rectX},${rectY}h${rectW}v${rectH}h${-rectW}Z M${mX},${mY}h${mW}v${mH}h${-mW}Z`}
+          fillRule="evenodd"
+          fill={pageColor}
+          opacity={0.1}
+        />
+      )}
       <rect
         x={rectX}
         y={rectY}
         width={rectW}
         height={rectH}
         fill="none"
-        stroke="#f59e0b"
-        strokeWidth={1}
+        stroke={pageColor}
+        strokeWidth={1.5}
         strokeDasharray="6 3"
         vectorEffect="non-scaling-stroke"
-        opacity={0.65}
+        opacity={0.9}
       />
-      {mW > 0 && mH > 0 && (
+      {hasMargin && (
         <rect
           x={mX}
           y={mY}
           width={mW}
           height={mH}
           fill="none"
-          stroke="#f59e0b"
-          strokeWidth={1}
-          strokeDasharray="3 3"
+          stroke={pageColor}
+          strokeWidth={1.5}
+          strokeDasharray="4 3"
           vectorEffect="non-scaling-stroke"
-          opacity={0.35}
+          opacity={0.75}
         />
       )}
       <text
         x={rectX + 4 / vp.zoom}
         y={rectY - 4 / vp.zoom}
         fontSize={labelSize}
-        fill="#f59e0b"
-        opacity={0.65}
+        fill={pageColor}
+        opacity={0.9}
         vectorEffect="non-scaling-stroke"
         fontFamily="monospace"
       >

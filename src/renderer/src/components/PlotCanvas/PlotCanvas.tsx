@@ -36,7 +36,7 @@ export function PlotCanvas() {
 
   const state = usePlotCanvasState();
   const { canvas, toolpath, theme, selectedJobFile, setSelectedJobFile, machineStatus, connected, isJobActive } = state;
-  const { showInkServiceStationsOnCanvas, respectSvgColorsOnCanvas, inkServiceStations } = state;
+  const { showInkServiceStationsOnCanvas, respectSvgColorsOnCanvas, showGrid, inkServiceStations } = state;
   const { imports, selectedImportId, allImportsSelected, selectedGroupId, layerGroups, pageTemplate, pageSizes } = canvas;
   const { selectGroup, selectImport, removeImport, clearImports } = canvas;
   const { gcodeToolpath, setGcodeToolpath, toolpathSelected, selectToolpath } = toolpath;
@@ -128,6 +128,7 @@ export function PlotCanvas() {
         pageSizes={pageSizes}
         inkServiceStations={inkServiceStations}
         showInkServiceStationsOnCanvas={showInkServiceStationsOnCanvas}
+        showGrid={showGrid}
         gcodeToolpathBounds={gcodeToolpath?.bounds ?? null}
         isCenter={isCenter}
         isRight={isRight}

@@ -26,6 +26,7 @@ interface CanvasSvgContentProps {
   pageSizes: PageSize[];
   inkServiceStations: InkServiceStation[];
   showInkServiceStationsOnCanvas: boolean;
+  showGrid: boolean;
   gcodeToolpathBounds: React.ComponentProps<typeof ToolpathHitAreaOverlay>["bounds"];
   isCenter: boolean;
   isRight: boolean;
@@ -62,6 +63,7 @@ export function CanvasSvgContent({
   pageSizes,
   inkServiceStations,
   showInkServiceStationsOnCanvas,
+  showGrid,
   gcodeToolpathBounds,
   isCenter,
   isRight,
@@ -101,7 +103,7 @@ export function CanvasSvgContent({
     >
       <BedLayer bedW={bedW} bedH={bedH} />
 
-      <GridLayer bedW={bedW} bedH={bedH} getBedY={getBedY} />
+      {showGrid && <GridLayer bedW={bedW} bedH={bedH} getBedY={getBedY} />}
 
       <PageTemplateOverlay
         pageTemplate={pageTemplate}

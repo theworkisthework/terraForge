@@ -27,6 +27,7 @@ export function usePlotCanvasState() {
   const respectSvgColorsOnCanvas = useAppConfigStore(
     (s) => s.respectSvgColorsOnCanvas,
   );
+  const showGrid = useAppConfigStore((s) => s.showGrid);
   const inkServiceStations = useMachineStore(selectActiveInkServiceStations);
 
   const displayMachineState = useStableMachineState(machineStatus?.state);
@@ -44,6 +45,7 @@ export function usePlotCanvasState() {
     connected,
     showInkServiceStationsOnCanvas,
     respectSvgColorsOnCanvas,
+    showGrid,
     inkServiceStations,
     isJobActive,
   };
