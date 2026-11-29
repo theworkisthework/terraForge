@@ -7,7 +7,7 @@ import { formatLength, type LengthUnit } from "../../utils/units";
 function formatPosition(p: { x: number; y: number; z: number }, unit: LengthUnit): string {
   return `X:${formatLength(p.x, unit)} Y:${formatLength(p.y, unit)} Z:${formatLength(p.z, unit)}`;
 }
-import { AlertTriangle, CircleStop } from "lucide-react";
+import { AlertTriangle, Check, CircleStop, Copy, Download } from "lucide-react";
 
 interface ConsoleToolbarProps {
   status: MachineStatus | null;
@@ -22,12 +22,18 @@ interface ConsoleToolbarProps {
   onEmergencyStop: () => void;
   onFirmwareReset: () => void;
   onClear: () => void;
+  /** False while the console is empty: Copy and Export have nothing to do. */
+  hasOutput: boolean;
+  /** Shows a tick on Copy briefly after the buffer reaches the clipboard. */
+  copied: boolean;
+  onCopy: () => void;
+  onExport: () => void;
   onAlarmClear: () => void;
 }
 
 /**
  * Header bar for the console panel — title, alarm badge, machine state chip,
- * position readout, restart FW button, and clear button.
+ * position readout, restart FW button, and copy / export / clear buttons.
  */
 export function ConsoleToolbar({
   status,
@@ -41,6 +47,10 @@ export function ConsoleToolbar({
   onEmergencyStop,
   onFirmwareReset,
   onClear,
+  hasOutput,
+  copied,
+  onCopy,
+  onExport,
   onAlarmClear,
 }: ConsoleToolbarProps) {
   const unit = useDisplayUnit();
@@ -111,6 +121,30 @@ export function ConsoleToolbar({
             {resetting ? "Restarting…" : "Restart FW"}
           </Button>
         )}
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onClick={onCopy}
+          disabled={!hasOutput}
+          title="Copy the whole console to the clipboard"
+          aria-label="Copy console"
+        >
+          {copied ? (
+            <Check size={12} strokeWidth={2.25} />
+          ) : (
+            <Copy size={12} strokeWidth={2.25} />
+          )}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onClick={onExport}
+          disabled={!hasOutput}
+          title="Save the console to a text file"
+          aria-label="Export console"
+        >
+          <Download size={12} strokeWidth={2.25} />
+        </Button>
         <Button variant="ghost" size="xs" onClick={onClear}>
           Clear
         </Button>

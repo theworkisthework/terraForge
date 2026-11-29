@@ -1,4 +1,5 @@
 import { useRef, useEffect } from "react";
+import { focusedTextScope, selectAllInFocusedTextScope } from "../utils/textScope";
 
 interface EditActions {
   copyImport: (id: string) => void;
@@ -75,12 +76,16 @@ export function useEditKeyboardShortcuts(
   redoRef.current = redo;
 
   useEffect(() => {
+    // With the console log (a text scope) focused, Copy and Cut leave the
+    // canvas alone: the native copy puts the selected text on the clipboard.
     function handleEditCopy() {
+      if (focusedTextScope()) return;
       const id = selectedImportIdRef.current;
       if (id) copyImportRef.current(id);
     }
 
     function handleEditCut() {
+      if (focusedTextScope()) return;
       if (allImportsSelectedRef.current) {
         clearImportsRef.current();
         return;
@@ -94,6 +99,7 @@ export function useEditKeyboardShortcuts(
     }
 
     function handleEditSelectAll() {
+      if (selectAllInFocusedTextScope()) return;
       selectAllImportsRef.current();
     }
 

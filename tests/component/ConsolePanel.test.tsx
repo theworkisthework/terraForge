@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useConsoleStore } from "@renderer/store/consoleStore";
 import { useMachineStore } from "@renderer/store/machineStore";
@@ -7,10 +7,11 @@ import { useAppConfigStore } from "@renderer/store/appConfigStore";
 import { ConsolePanel } from "@renderer/components/ConsolePanel";
 
 beforeEach(() => {
-  useConsoleStore.setState({ lines: [], maxLines: 500 });
+  useConsoleStore.setState({ lines: [], firstLineSeq: 0 });
   useAppConfigStore.setState({
     showMachineCoordinates: false,
     showConsoleTimestamps: false,
+    consoleBufferLines: 500,
   });
   useMachineStore.setState({
     configs: [],
@@ -276,6 +277,112 @@ describe("ConsolePanel", () => {
       "[ESP444]RESTART",
     );
     expect(window.terraForge.fluidnc.disconnectWebSocket).toHaveBeenCalled();
+  });
+
+  describe("copy and export", () => {
+    let writeText: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText },
+        configurable: true,
+      });
+    });
+
+    it("disables Copy and Export while the console is empty", () => {
+      render(<ConsolePanel />);
+      expect(screen.getByRole("button", { name: "Copy console" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Export console" })).toBeDisabled();
+    });
+
+    it("copies the whole buffer to the clipboard", async () => {
+      useConsoleStore.setState({ lines: ["ok", "> $I"] });
+      render(<ConsolePanel />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy console" }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith("ok\n> $I\n"));
+    });
+
+    it("reports a clipboard failure in the console", async () => {
+      writeText.mockRejectedValue(new Error("denied"));
+      useConsoleStore.setState({ lines: ["ok"] });
+      render(<ConsolePanel />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy console" }));
+      await waitFor(() =>
+        expect(useConsoleStore.getState().lines.at(-1)).toMatch(/Could not copy.*denied/),
+      );
+    });
+
+    it("saves the buffer to the file picked, named by date", async () => {
+      vi.mocked(window.terraForge.fs.saveFileDialog).mockResolvedValueOnce("/tmp/log.txt");
+      useConsoleStore.setState({ lines: ["ok"] });
+      render(<ConsolePanel />);
+      fireEvent.click(screen.getByRole("button", { name: "Export console" }));
+      await waitFor(() =>
+        expect(window.terraForge.fs.writeFile).toHaveBeenCalledWith("/tmp/log.txt", "ok\n"),
+      );
+      expect(window.terraForge.fs.saveFileDialog).toHaveBeenCalledWith(
+        expect.stringMatching(/^terraforge-console-\d{4}-\d{2}-\d{2}-\d{6}\.txt$/),
+      );
+      expect(useConsoleStore.getState().lines.at(-1)).toMatch(/saved to \/tmp\/log\.txt/);
+    });
+
+    it("writes nothing when the save dialog is cancelled", async () => {
+      useConsoleStore.setState({ lines: ["ok"] });
+      render(<ConsolePanel />);
+      fireEvent.click(screen.getByRole("button", { name: "Export console" }));
+      await waitFor(() => expect(window.terraForge.fs.saveFileDialog).toHaveBeenCalled());
+      expect(window.terraForge.fs.writeFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("following output", () => {
+    /** jsdom has no layout; give the log a fixed geometry. */
+    function sizeLog(log: HTMLElement, scrollHeight: number) {
+      Object.defineProperty(log, "clientHeight", { value: 100, configurable: true });
+      Object.defineProperty(log, "scrollHeight", { value: scrollHeight, configurable: true });
+    }
+
+    it("stays put when scrolled up, and Jump to latest resumes following", () => {
+      useConsoleStore.setState({ lines: ["a", "b"] });
+      render(<ConsolePanel />);
+      const log = screen.getByRole("log");
+      sizeLog(log, 1000);
+
+      expect(screen.queryByText("Jump to latest")).not.toBeInTheDocument();
+      log.scrollTop = 200;
+      fireEvent.scroll(log);
+      expect(screen.getByText("Jump to latest")).toBeInTheDocument();
+
+      act(() => useConsoleStore.getState().appendLine("c"));
+      expect(log.scrollTop).toBe(200);
+
+      fireEvent.click(screen.getByText("Jump to latest"));
+      expect(log.scrollTop).toBe(1000);
+      expect(screen.queryByText("Jump to latest")).not.toBeInTheDocument();
+    });
+
+    it("follows new output while at the bottom", () => {
+      useConsoleStore.setState({ lines: ["a"] });
+      render(<ConsolePanel />);
+      const log = screen.getByRole("log");
+      sizeLog(log, 1000);
+      act(() => useConsoleStore.getState().appendLine("b"));
+      expect(log.scrollTop).toBe(1000);
+    });
+
+    it("keeps a line's DOM node when older lines drop off", () => {
+      useAppConfigStore.setState({ consoleBufferLines: 2 });
+      useConsoleStore.setState({ lines: [], firstLineSeq: 0 });
+      act(() => {
+        useConsoleStore.getState().appendLine("a");
+        useConsoleStore.getState().appendLine("b");
+      });
+      render(<ConsolePanel />);
+      const rowB = screen.getByText("b");
+      act(() => useConsoleStore.getState().appendLine("c"));
+      expect(screen.queryByText("a")).not.toBeInTheDocument();
+      expect(screen.getByText("b")).toBe(rowB);
+    });
   });
 
   // Job controls are rendered in the left panel by App layout.

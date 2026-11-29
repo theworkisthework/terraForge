@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { useConsoleStore } from "../store/consoleStore";
+import { useEffect, useRef, useState } from "react";
+import {
+  consoleExportFileName,
+  consoleText,
+  useConsoleStore,
+} from "../store/consoleStore";
 import { useMachineStore } from "../store/machineStore";
 import { useAppConfigStore } from "../store/appConfigStore";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -15,6 +19,7 @@ interface ConsolePanelProps {
 
 export function ConsolePanel({ collapsed = false }: ConsolePanelProps) {
   const lines = useConsoleStore((s) => s.lines);
+  const firstLineSeq = useConsoleStore((s) => s.firstLineSeq);
   const clear = useConsoleStore((s) => s.clear);
   const appendLine = useConsoleStore((s) => s.appendLine);
   const status = useMachineStore((s) => s.status);
@@ -26,6 +31,9 @@ export function ConsolePanel({ collapsed = false }: ConsolePanelProps) {
   const [resetting, setResetting] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const displayState = useStableMachineState(status?.state);
+  const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copiedTimerRef.current), []);
 
   const isAlarm = displayState === "Alarm";
 
@@ -35,6 +43,32 @@ export function ConsolePanel({ collapsed = false }: ConsolePanelProps) {
       await window.terraForge.fluidnc.sendCommand(cmd);
     } catch (err) {
       appendLine(`[error] ${String(err)}`);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(consoleText());
+      setCopied(true);
+      clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 1500);
+    } catch (err) {
+      appendLine(`[error] Could not copy the console: ${String(err)}`);
+    }
+  };
+
+  const handleExport = async () => {
+    // Taken now, so the file holds what was on screen when Export was clicked.
+    const text = consoleText();
+    try {
+      const dest = await window.terraForge.fs.saveFileDialog(
+        consoleExportFileName(),
+      );
+      if (!dest) return;
+      await window.terraForge.fs.writeFile(dest, text);
+      appendLine(`[terraForge] Console saved to ${dest}`);
+    } catch (err) {
+      appendLine(`[error] Could not save the console: ${String(err)}`);
     }
   };
 
@@ -85,6 +119,10 @@ export function ConsolePanel({ collapsed = false }: ConsolePanelProps) {
           }}
           onFirmwareReset={() => setShowRestartConfirm(true)}
           onClear={clear}
+          hasOutput={lines.length > 0}
+          copied={copied}
+          onCopy={() => void handleCopy()}
+          onExport={() => void handleExport()}
           onAlarmClear={() => window.terraForge.fluidnc.sendCommand("$X")}
         />
       </div>
@@ -93,7 +131,7 @@ export function ConsolePanel({ collapsed = false }: ConsolePanelProps) {
           header and input keep their natural height. Near minimum height the
           input clips smoothly under overflow-hidden instead of snapping shut. */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <ConsoleLog lines={lines} />
+        <ConsoleLog lines={lines} firstLineSeq={firstLineSeq} />
         <ConsoleInput connected={connected} onSend={handleSend} />
       </div>
     </div>

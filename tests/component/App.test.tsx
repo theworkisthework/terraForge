@@ -29,7 +29,7 @@ beforeEach(() => {
     gcodeToolpath: null,
   });
   useTaskStore.setState({ tasks: {} });
-  useConsoleStore.setState({ lines: [], maxLines: 500 });
+  useConsoleStore.setState({ lines: [], firstLineSeq: 0 });
   vi.clearAllMocks();
 
   // App calls getMachineConfigs on mount

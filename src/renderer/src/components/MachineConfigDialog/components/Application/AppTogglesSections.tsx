@@ -1,6 +1,10 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Section } from "../Section";
-import { useAppConfigStore } from "../../../../store/appConfigStore";
+import {
+  CONSOLE_BUFFER_LINES_MAX,
+  CONSOLE_BUFFER_LINES_MIN,
+  useAppConfigStore,
+} from "../../../../store/appConfigStore";
 import type { LengthUnit } from "../../../../utils/units";
 import type { MachineConfigDialogController } from "../../hooks/useMachineConfigDialogController";
 
@@ -13,8 +17,61 @@ interface AppTogglesSectionsProps {
   controller: MachineConfigDialogController;
 }
 
+/**
+ * Lines the console keeps. Typing edits a draft; it is clamped and saved on
+ * blur or Enter, so "1000" isn't snapped to the minimum at its first digit.
+ */
+function ConsoleBufferField({ inputCls }: { inputCls: string }) {
+  const consoleBufferLines = useAppConfigStore((s) => s.consoleBufferLines);
+  const setConsoleBufferLines = useAppConfigStore((s) => s.setConsoleBufferLines);
+  const [draft, setDraft] = useState(String(consoleBufferLines));
+  useEffect(() => setDraft(String(consoleBufferLines)), [consoleBufferLines]);
+
+  const commit = () => {
+    const n = Number(draft);
+    if (draft.trim() === "" || !Number.isFinite(n)) {
+      setDraft(String(consoleBufferLines));
+      return;
+    }
+    setConsoleBufferLines(n);
+    // The store may clamp to the value it already holds, which wouldn't
+    // re-run the effect above; show the clamped value either way.
+    setDraft(String(useAppConfigStore.getState().consoleBufferLines));
+  };
+
+  return (
+    <div className="space-y-1 mt-4">
+      <label className="flex items-center gap-3 text-sm text-content">
+        Console history
+        <span className="w-28">
+          <input
+            type="number"
+            min={CONSOLE_BUFFER_LINES_MIN}
+            max={CONSOLE_BUFFER_LINES_MAX}
+            step={100}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commit();
+            }}
+            className={inputCls}
+          />
+        </span>
+        lines
+      </label>
+      <p className="text-xs text-content-faint">
+        How many lines the console keeps (and Copy / Export include) before
+        dropping the oldest. {CONSOLE_BUFFER_LINES_MIN.toLocaleString()}–
+        {CONSOLE_BUFFER_LINES_MAX.toLocaleString()}.
+      </p>
+    </div>
+  );
+}
+
 export function AppTogglesSections({ controller }: AppTogglesSectionsProps) {
   const {
+    inputCls,
     appConfig,
     handleDebugLoggingChange,
     handleShowConsoleTimestampsChange,
@@ -98,7 +155,7 @@ export function AppTogglesSections({ controller }: AppTogglesSectionsProps) {
         </label>
       </Section>
 
-      <Section title="Console Display">
+      <Section title="Console">
         <label className="flex items-start gap-3 cursor-pointer mb-4">
           <input
             type="checkbox"
@@ -135,9 +192,11 @@ export function AppTogglesSections({ controller }: AppTogglesSectionsProps) {
             </p>
           </div>
         </label>
+
+        <ConsoleBufferField inputCls={inputCls} />
       </Section>
 
-      <Section title="Canvas Display">
+      <Section title="Canvas">
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"
