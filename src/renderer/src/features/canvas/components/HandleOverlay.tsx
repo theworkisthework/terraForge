@@ -1,7 +1,8 @@
 import { useCanvasStore } from "../../../store/canvasStore";
 import { selectPlotCanvasHandleOverlayState } from "../../../store/canvasSelectors";
 import { type SvgImport } from "../../../../../types";
-import { HANDLE_SCREEN_R, MM_TO_PX, PAD, ROTATE_CURSOR } from "../constants";
+import { useThemeStore } from "../../../store/themeStore";
+import { HANDLE_SCREEN_R, MM_TO_PX, PAD, rotateCursor } from "../constants";
 import type { HandlePos } from "../types";
 import { resizeCursor } from "../utils/handleGeometry";
 import { DeleteActionBadge } from "./DeleteActionBadge";
@@ -42,6 +43,7 @@ export function HandleOverlay({
   onDelete,
 }: HandleOverlayProps) {
   const showCentreMarker = useCanvasStore(selectPlotCanvasHandleOverlayState);
+  const theme = useThemeStore((s) => s.theme);
   const sX = (imp.scaleX ?? imp.scale) * MM_TO_PX;
   const sY = (imp.scaleY ?? imp.scale) * MM_TO_PX;
   const left = PAD + imp.x * MM_TO_PX;
@@ -194,7 +196,7 @@ export function HandleOverlay({
         fill="var(--tf-accent)"
         stroke="#fff"
         strokeWidth={1.5}
-        style={{ cursor: ROTATE_CURSOR, pointerEvents: "all" }}
+        style={{ cursor: rotateCursor(theme), pointerEvents: "all" }}
         onMouseDown={(e) => onRotateHandleMouseDown(e, imp.id, cxSvg, cySvg)}
       />
 

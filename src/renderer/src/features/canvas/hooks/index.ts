@@ -8,3 +8,4 @@ export * from "./useCanvasKeyboardShortcuts";
 export * from "./useToolpathSelectionSync";
 export * from "./useCanvasGestureLifecycle";
 export * from "./useCanvasInteractionHandlers";
+export * from "./useGestureCursor";
