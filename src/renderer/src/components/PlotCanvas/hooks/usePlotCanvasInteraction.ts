@@ -129,7 +129,18 @@ export function usePlotCanvasInteraction({
     endPan,
   });
 
-  const handlers = useCanvasInteractionHandlers({ startPan, spaceRef, zoomBy, fitToView, spaceDown, isPanning, rotating, groupRotating });
+  const handlers = useCanvasInteractionHandlers({
+    startPan,
+    spaceRef,
+    zoomBy,
+    fitToView,
+    spaceDown,
+    isPanning,
+    rotating,
+    groupRotating,
+    scaling,
+    groupScaling,
+  });
 
   return {
     ...handlers,
