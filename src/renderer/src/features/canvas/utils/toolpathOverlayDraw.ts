@@ -310,6 +310,10 @@ interface DrawToolpathLayerParams {
    */
   penColor?: string | null;
   toolpathOpacity: number;
+  /** The pen's width, in mm, that cuts are drawn at; ignored for a hairline. */
+  penWidthMM?: number;
+  /** Draw cuts as a constant screen-width hairline instead of at the pen's width. */
+  hairline?: boolean;
   plotProgressCuts: string | null;
   plotProgressRapids: string | null;
   ppCutsCache: Path2DTextCache;
@@ -382,6 +386,8 @@ interface ToolpathView {
   ctx: CanvasRenderingContext2D;
   toolpath: GcodeToolpath;
   pxPerMm: number;
+  /** Width of cuts, in mm. */
+  cutWidthMm: number;
   lodMm2: number;
   left: number;
   right: number;
@@ -396,11 +402,11 @@ function outsideView(view: ToolpathView, minX: number, maxX: number, minY: numbe
 /** Strokes the given cut paths in one style; returns how many line
  * segments it drew, capped at MAX_CUT_CALLS. */
 function drawCutPaths(view: ToolpathView, pathIndexes: number[], strokeStyle: string): number {
-  const { ctx, pxPerMm, lodMm2 } = view;
+  const { ctx, lodMm2 } = view;
   let cutCalls = 0;
   ctx.beginPath();
   ctx.strokeStyle = strokeStyle;
-  ctx.lineWidth = 1.5 / pxPerMm;
+  ctx.lineWidth = view.cutWidthMm;
   ctx.setLineDash([]);
 
   for (const index of pathIndexes) {
@@ -532,6 +538,8 @@ export function drawToolpathLayer({
   useMetadataColors = true,
   penColor = null,
   toolpathOpacity,
+  penWidthMM = DEFAULT_STROKE_WIDTH_MM,
+  hairline = false,
   plotProgressCuts,
   plotProgressRapids,
   ppCutsCache,
@@ -563,6 +571,10 @@ export function drawToolpathLayer({
     ctx,
     toolpath: gcodeToolpath,
     pxPerMm,
+    // The pen's real width, so dense hatching shows the coverage the plot
+    // will have; a hairline stays the same thin line at every zoom. Rapids
+    // are not ink and keep their thin dashes either way.
+    cutWidthMm: hairline ? HAIRLINE_PX / pxPerMm : penWidthMM,
     lodMm2: lodMm * lodMm,
     left: Math.min((0 - e) / a, (physW - e) / a) - VP_PAD_MM,
     right: Math.max((0 - e) / a, (physW - e) / a) + VP_PAD_MM,

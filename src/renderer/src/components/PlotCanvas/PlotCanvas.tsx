@@ -41,6 +41,7 @@ export function PlotCanvas() {
   const { selectGroup, selectImport, removeImport, clearImports } = canvas;
   const { gcodeToolpath, setGcodeToolpath, toolpathSelected, selectToolpath } = toolpath;
   const { toolpathVisible, toolpathColorized, toolpathOpacity, plotProgressCuts, plotProgressRapids } = toolpath;
+  const { toolpathPenWidthMM, toolpathHairline } = toolpath;
 
   // Activate live plot-progress tracking whenever a toolpath is loaded
   // and the machine is running a job.
@@ -105,6 +106,8 @@ export function PlotCanvas() {
         toolpathVisible={toolpathVisible}
         toolpathColorized={toolpathColorized}
         toolpathOpacity={toolpathOpacity}
+        toolpathPenWidthMM={toolpathPenWidthMM}
+        toolpathHairline={toolpathHairline}
         plotProgressCuts={plotProgressCuts ?? null}
         plotProgressRapids={plotProgressRapids ?? null}
         respectSvgColorsOnCanvas={respectSvgColorsOnCanvas}

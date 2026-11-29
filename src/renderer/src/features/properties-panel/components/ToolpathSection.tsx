@@ -15,6 +15,8 @@ import {
 } from "../../../components/GcodePreviewDialog";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import { estimateDuration, formatBytes } from "../utils/toolpathMetrics";
+import { StrokeWidthSection } from "./StrokeWidthSection";
+import { DEFAULT_STROKE_WIDTH_MM } from "../../../../../types";
 
 /**
  * Lucide has no "palette-off" glyph, so overlay the same diagonal slash that
@@ -37,13 +39,89 @@ interface ToolpathSectionProps {
   visible: boolean;
   colorized: boolean;
   opacity: number;
+  /** Pen width the preview's cuts are drawn at, in mm. */
+  penWidthMM: number;
+  hairline: boolean;
   isJobActive: boolean;
   fallbackFeedrate: number;
   onToggleSelected: () => void;
   onSetVisible: (visible: boolean) => void;
   onSetColorized: (colorized: boolean) => void;
   onSetOpacity: (opacity: number) => void;
+  onSetPenWidthMM: (widthMM: number) => void;
+  onSetHairline: (hairline: boolean) => void;
   onClear: () => void;
+}
+
+/** The expanded toolpath's stats and preview display controls. */
+function ToolpathDetails({
+  toolpath,
+  duration,
+  opacity,
+  penWidthMM,
+  hairline,
+  onSetOpacity,
+  onSetPenWidthMM,
+  onSetHairline,
+}: Pick<
+  ToolpathSectionProps,
+  "toolpath" | "opacity" | "penWidthMM" | "hairline" | "onSetOpacity" | "onSetPenWidthMM" | "onSetHairline"
+> & { duration: string }) {
+  return (
+    <div className="pl-6 pr-3 pb-2 pt-1 border-t border-border-ui/20 space-y-1">
+      <div className="flex justify-between text-[10px]">
+        <span className="text-content-faint">Size</span>
+        <span className="text-content font-mono">
+          {formatBytes(toolpath.fileSizeBytes)}
+        </span>
+      </div>
+      <div className="flex justify-between text-[10px]">
+        <span className="text-content-faint">Lines</span>
+        <span className="text-content font-mono">
+          {toolpath.lineCount.toLocaleString()}
+        </span>
+      </div>
+      <div className="flex justify-between text-[10px]">
+        <span className="text-content-faint">Est. duration</span>
+        <span className="text-content font-mono">{duration}</span>
+      </div>
+      {toolpath.feedrate > 0 && (
+        <div className="flex justify-between text-[10px]">
+          <span className="text-content-faint">Feedrate</span>
+          <span className="text-content font-mono">
+            {Math.round(toolpath.feedrate)} mm/min
+          </span>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 text-[10px] pt-1">
+        <span className="text-content-faint whitespace-nowrap">
+          Opacity
+        </span>
+        <input
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={Math.round(opacity * 100)}
+          onChange={(e) => onSetOpacity(Number(e.target.value) / 100)}
+          className="flex-1 accent-accent"
+          aria-label="Toolpath opacity"
+        />
+        <span className="text-content font-mono w-8 text-right">
+          {Math.round(opacity * 100)}%
+        </span>
+      </div>
+
+      <StrokeWidthSection
+        strokeWidthMM={penWidthMM}
+        defaultStrokeWidthMM={DEFAULT_STROKE_WIDTH_MM}
+        hairline={hairline}
+        onChangeStrokeWidth={onSetPenWidthMM}
+        onChangeHairline={onSetHairline}
+      />
+    </div>
+  );
 }
 
 export function ToolpathSection({
@@ -54,12 +132,16 @@ export function ToolpathSection({
   visible,
   colorized,
   opacity,
+  penWidthMM,
+  hairline,
   isJobActive,
   fallbackFeedrate,
   onToggleSelected,
   onSetVisible,
   onSetColorized,
   onSetOpacity,
+  onSetPenWidthMM,
+  onSetHairline,
   onClear,
 }: ToolpathSectionProps) {
   const [showPreview, setShowPreview] = useState(false);
@@ -177,51 +259,16 @@ export function ToolpathSection({
       </div>
 
       {selected && (
-        <div className="pl-6 pr-3 pb-2 pt-1 border-t border-border-ui/20 space-y-1">
-          <div className="flex justify-between text-[10px]">
-            <span className="text-content-faint">Size</span>
-            <span className="text-content font-mono">
-              {formatBytes(toolpath.fileSizeBytes)}
-            </span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span className="text-content-faint">Lines</span>
-            <span className="text-content font-mono">
-              {toolpath.lineCount.toLocaleString()}
-            </span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span className="text-content-faint">Est. duration</span>
-            <span className="text-content font-mono">{duration}</span>
-          </div>
-          {toolpath.feedrate > 0 && (
-            <div className="flex justify-between text-[10px]">
-              <span className="text-content-faint">Feedrate</span>
-              <span className="text-content font-mono">
-                {Math.round(toolpath.feedrate)} mm/min
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 text-[10px] pt-1">
-            <span className="text-content-faint whitespace-nowrap">
-              Opacity
-            </span>
-            <input
-              type="range"
-              min={10}
-              max={100}
-              step={5}
-              value={Math.round(opacity * 100)}
-              onChange={(e) => onSetOpacity(Number(e.target.value) / 100)}
-              className="flex-1 accent-accent"
-              aria-label="Toolpath opacity"
-            />
-            <span className="text-content font-mono w-8 text-right">
-              {Math.round(opacity * 100)}%
-            </span>
-          </div>
-        </div>
+        <ToolpathDetails
+          toolpath={toolpath}
+          duration={duration}
+          opacity={opacity}
+          penWidthMM={penWidthMM}
+          hairline={hairline}
+          onSetOpacity={onSetOpacity}
+          onSetPenWidthMM={onSetPenWidthMM}
+          onSetHairline={onSetHairline}
+        />
       )}
       {showPreview && source && (
         <GcodePreviewDialog

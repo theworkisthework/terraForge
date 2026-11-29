@@ -115,6 +115,10 @@ export interface ToolpathSlice {
   toolpathVisible: boolean;
   toolpathColorized: boolean;
   toolpathOpacity: number;
+  /** Pen width the toolpath preview's cuts are drawn at, in mm. Preview only. */
+  toolpathPenWidthMM: number;
+  /** Draw the toolpath preview's cuts as constant-width hairlines instead. */
+  toolpathHairline: boolean;
   plotProgressCuts: string;
   plotProgressRapids: string;
   /** Index of the last completed segment in gcodeToolpath.segments, or null.
@@ -131,6 +135,8 @@ export interface ToolpathSlice {
   setToolpathVisible: (visible: boolean) => void;
   setToolpathColorized: (colorized: boolean) => void;
   setToolpathOpacity: (opacity: number) => void;
+  setToolpathPenWidthMM: (widthMM: number) => void;
+  setToolpathHairline: (hairline: boolean) => void;
   setGcodePreviewLoading: (loading: boolean) => void;
   setPlotProgress: (
     cuts: string,
