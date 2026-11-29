@@ -537,6 +537,21 @@ describe("MachineConfigDialog", () => {
     );
   });
 
+  it("shows the puck height field only for Z-axis pens and saves it", async () => {
+    render(<MachineConfigDialog onClose={onClose} />);
+    expect(screen.queryByLabelText("Puck height (mm)")).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(
+      screen.getByDisplayValue("Solenoid (Hardware)"),
+      "stepper",
+    );
+    await userEvent.type(screen.getByLabelText("Puck height (mm)"), "3.5");
+    await userEvent.click(screen.getByText("Save Changes"));
+    expect(window.terraForge.config.saveMachineConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ puckHeightMM: 3.5 }),
+    );
+  });
+
   // ── Ink service stations ────────────────────────────────────────────────
 
   describe("ink service stations", () => {

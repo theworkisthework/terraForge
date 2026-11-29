@@ -44,6 +44,12 @@ export interface MachineConfig {
   penDownCommand: string;
   /** Invert relative Z jog direction for jog panel pen up/down buttons. */
   invertZJogControls?: boolean;
+  /**
+   * Height (mm) of a block the pen can be zeroed on instead of the paper.
+   * Zero Z in puck mode sets the current Z to this height, so the paper
+   * stays at Z0 without the pen touching it. Absent when no puck is used.
+   */
+  puckHeightMM?: number;
   /** Delay after pen-down before XY motion begins (milliseconds). */
   penDownDelayMs: number;
   /** Delay after pen-up before rapid travel begins (milliseconds). */

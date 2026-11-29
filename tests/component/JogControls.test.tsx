@@ -777,3 +777,97 @@ describe("JogControls — zero-Z button disabled with solenoid pen types", () =>
     });
   });
 });
+
+describe("JogControls — Zero Z split button (puck zeroing)", () => {
+  function setupPuck(overrides: Parameters<typeof createMachineConfig>[0] = {}) {
+    const cfg = createMachineConfig({
+      penType: "stepper",
+      penUpCommand: "G0Z15",
+      penDownCommand: "G0Z0",
+      puckHeightMM: 3,
+      ...overrides,
+    });
+    useMachineStore.setState({
+      configs: [cfg],
+      activeConfigId: cfg.id,
+      status: null,
+      connected: true,
+      wsLive: false,
+      selectedJobFile: null,
+    });
+    return cfg;
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it("zeroes on paper by default, even with a puck height set", async () => {
+    setupPuck();
+    render(<JogControls />);
+    await userEvent.click(screen.getByRole("button", { name: "Zero Z" }));
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z0");
+  });
+
+  it("switches to puck mode from the menu and zeroes at the puck height", async () => {
+    setupPuck();
+    render(<JogControls />);
+    await userEvent.click(screen.getByRole("button", { name: "Zero Z options" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /Zero on puck/ }));
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    const face = screen.getByRole("button", { name: "Zero Z on puck" });
+    expect(face).toHaveTextContent("3");
+
+    await userEvent.click(face);
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z3.000");
+  });
+
+  it("uses a negative puck height when Z jog is inverted", async () => {
+    setupPuck({ invertZJogControls: true });
+    render(<JogControls />);
+    await userEvent.click(screen.getByRole("button", { name: "Zero Z options" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /Zero on puck/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Zero Z on puck" }));
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z-3.000");
+  });
+
+  it("remembers puck mode for the machine", async () => {
+    const cfg = setupPuck();
+    const { unmount } = render(<JogControls />);
+    await userEvent.click(screen.getByRole("button", { name: "Zero Z options" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /Zero on puck/ }));
+    unmount();
+
+    render(<JogControls />);
+    expect(screen.getByRole("button", { name: "Zero Z on puck" })).toBeInTheDocument();
+    expect(localStorage.getItem(`terraForge.zeroZMode.${cfg.id}`)).toBe("puck");
+  });
+
+  it("is the plain Zero Z button with no menu when no puck height is set", async () => {
+    setupPuck({ puckHeightMM: undefined });
+    render(<JogControls />);
+    expect(screen.queryByRole("button", { name: "Zero Z options" })).not.toBeInTheDocument();
+    const zeroZ = screen.getByRole("button", { name: "Zero Z" });
+    expect(zeroZ).not.toHaveTextContent("0");
+    await userEvent.click(zeroZ);
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z0");
+  });
+
+  it("falls back to paper when the puck height is removed", async () => {
+    const cfg = setupPuck({ puckHeightMM: undefined });
+    localStorage.setItem(`terraForge.zeroZMode.${cfg.id}`, "puck");
+    render(<JogControls />);
+    await userEvent.click(screen.getByRole("button", { name: "Zero Z" }));
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z0");
+  });
+
+  it("disables the options part with the face for solenoid pens and Z-only mode", () => {
+    setupPuck({ penType: "solenoid-hardware" });
+    const { unmount } = render(<JogControls />);
+    expect(screen.getByRole("button", { name: "Zero Z options" })).toBeDisabled();
+    unmount();
+
+    setupPuck();
+    render(<JogControls zOnly />);
+    expect(screen.getByRole("button", { name: "Zero Z options" })).toBeDisabled();
+  });
+});

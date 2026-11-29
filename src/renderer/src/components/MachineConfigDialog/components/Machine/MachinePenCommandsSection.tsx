@@ -42,38 +42,6 @@ export function MachinePenCommandsSection({
             placeholder={PEN_DEFAULTS[form.penType].penDownCommand}
           />
         </Field>
-        <Field label="Pen-down delay (ms)">
-          <input
-            type="number"
-            aria-label="Pen-down delay (ms)"
-            value={form.penDownDelayMs}
-            min={0}
-            step={1}
-            disabled={form.penType === "stepper"}
-            onChange={(e) =>
-              change({
-                penDownDelayMs: Math.max(0, Number(e.target.value)),
-              })
-            }
-            className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`}
-          />
-        </Field>
-        <Field label="Pen-up delay (ms)">
-          <input
-            type="number"
-            aria-label="Pen-up delay (ms)"
-            value={form.penUpDelayMs}
-            min={0}
-            step={1}
-            disabled={form.penType === "stepper"}
-            onChange={(e) =>
-              change({
-                penUpDelayMs: Math.max(0, Number(e.target.value)),
-              })
-            }
-            className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`}
-          />
-        </Field>
       </div>
       <div className="flex items-center gap-3">
         <Button
@@ -135,11 +103,71 @@ export function MachinePenCommandsSection({
           <span>Invert jog pen up/down Z direction</span>
         </label>
       )}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Pen-down delay (ms)">
+          <input
+            type="number"
+            aria-label="Pen-down delay (ms)"
+            value={form.penDownDelayMs}
+            min={0}
+            step={1}
+            disabled={form.penType === "stepper"}
+            onChange={(e) =>
+              change({
+                penDownDelayMs: Math.max(0, Number(e.target.value)),
+              })
+            }
+            className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`}
+          />
+        </Field>
+        <Field label="Pen-up delay (ms)">
+          <input
+            type="number"
+            aria-label="Pen-up delay (ms)"
+            value={form.penUpDelayMs}
+            min={0}
+            step={1}
+            disabled={form.penType === "stepper"}
+            onChange={(e) =>
+              change({
+                penUpDelayMs: Math.max(0, Number(e.target.value)),
+              })
+            }
+            className={`${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`}
+          />
+        </Field>
+      </div>
       <p className="text-xs text-content-faint">
         Pen-down delay is inserted after pen-down before XY motion starts.
         Pen-up delay is inserted after pen-up before rapid travel begins. Both
         delays are ignored for stepper profiles.
       </p>
+      {!form.penType.startsWith("solenoid") && (
+        <div className="grid grid-cols-2 gap-3 items-end">
+          <Field label="Puck height (mm)">
+            <input
+              type="number"
+              aria-label="Puck height (mm)"
+              value={form.puckHeightMM ?? ""}
+              min={0}
+              step={0.01}
+              placeholder="None"
+              onChange={(e) => {
+                const raw = e.target.value;
+                change({
+                  puckHeightMM:
+                    raw === "" ? undefined : Math.max(0, Number(raw)),
+                });
+              }}
+              className={inputCls}
+            />
+          </Field>
+          <p className="text-xs text-content-faint pb-1.5">
+            Height of a block to zero the pen on instead of the paper. Pick
+            “Zero on puck” from the Zero Z menu in the jog panel to use it.
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Draw speed (mm/min)">
           <input

@@ -12,6 +12,13 @@ import { JogPad } from "./JogPad";
 import { PenControls } from "./PenControls";
 import { JogSpeedInput } from "./JogSpeedInput";
 import { PositioningSection } from "./PositioningSection";
+import {
+  loadZeroZMode,
+  saveZeroZMode,
+  usablePuckHeight,
+  zeroZCommand,
+  type ZeroZMode,
+} from "../../features/machine/utils/puckZero";
 
 function usesTopOrigin(origin?: OriginType): boolean {
   return origin === "top-left" || origin === "top-right";
@@ -42,9 +49,14 @@ export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = fal
     () => activeConfig?.jogSpeed ?? 3000,
   );
 
-  // Sync jog speed when the active machine profile changes
+  const [storedZeroZMode, setStoredZeroZMode] = useState<ZeroZMode>(() =>
+    loadZeroZMode(activeConfig?.id),
+  );
+
+  // Sync jog speed and Zero Z mode when the active machine profile changes
   useEffect(() => {
     setFeedrate(activeConfig?.jogSpeed ?? 3000);
+    setStoredZeroZMode(loadZeroZMode(activeConfig?.id));
   }, [activeConfig?.id]);
 
   const penUp = activeConfig?.penUpCommand ?? "";
@@ -54,6 +66,14 @@ export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = fal
   const origin = activeConfig?.origin;
   const invertXJogControls = usesRightOrigin(origin);
   const invertYJogControls = usesTopOrigin(activeConfig?.origin);
+  const puckHeightMM = usablePuckHeight(activeConfig?.puckHeightMM);
+  // Puck mode falls back to paper while no puck height is set.
+  const zeroZMode: ZeroZMode = puckHeightMM === undefined ? "paper" : storedZeroZMode;
+
+  const changeZeroZMode = (mode: ZeroZMode) => {
+    setStoredZeroZMode(mode);
+    saveZeroZMode(activeConfig?.id, mode);
+  };
 
   const movePen = async (action: "up" | "down") => {
     if (isSolenoidPenType(penType) && !zOnly) {
@@ -81,7 +101,9 @@ export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = fal
   };
 
   const zeroZ = async () => {
-    await window.terraForge.fluidnc.sendCommand("G10 L20 P1 Z0");
+    await window.terraForge.fluidnc.sendCommand(
+      zeroZCommand(zeroZMode, puckHeightMM, invertZJogControls),
+    );
   };
 
   const home = async () => {
@@ -125,6 +147,9 @@ export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = fal
         penUp={penUp}
         onMovePen={movePen}
         onZeroZ={zeroZ}
+        zeroZMode={zeroZMode}
+        puckHeightMM={puckHeightMM}
+        onZeroZModeChange={changeZeroZMode}
       />
 
       <JogSpeedInput feedrate={feedrate} onChange={setFeedrate} />

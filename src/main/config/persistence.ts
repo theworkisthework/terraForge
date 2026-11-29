@@ -146,12 +146,15 @@ export function normalizeMachineConfig(config: MachineConfig): MachineConfig {
     | undefined;
   const legacySpeed = typeof legacy === "number" && legacy >= 1 ? legacy : 3000;
   const penType = normalizePenType(config.penType);
-  const { inkServiceStations: _stations, ...rest } = config;
+  const { inkServiceStations: _stations, puckHeightMM, ...rest } = config;
   const inkServiceStations = normalizeInkServiceStations(config.inkServiceStations);
   return {
     ...rest,
     // Left out, not written as undefined or empty, when there are none to keep.
     ...(inkServiceStations && inkServiceStations.length > 0 ? { inkServiceStations } : {}),
+    ...(typeof puckHeightMM === "number" && Number.isFinite(puckHeightMM) && puckHeightMM > 0
+      ? { puckHeightMM }
+      : {}),
     penType,
     penDownDelayMs:
       typeof config.penDownDelayMs === "number" && config.penDownDelayMs >= 0
