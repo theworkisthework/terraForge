@@ -21,7 +21,7 @@ export const isometricGridRenderer = defineToneSpineRenderer({
   id: ISOMETRIC_GRID_RENDERER_ID,
   label: "Isometric grid",
   revision: 1,
-  fields: [spacingField("Line spacing (mm)"), toothWidthField(), amplitudeField()],
+  fields: [spacingField("Line spacing"), toothWidthField(), amplitudeField()],
   defaults: { spacingMM: 3, toothWidthMM: 4, amplitudeMM: 1 },
   // Separated inks are rotated through the grid's 60° repeat.
   strands: (geometry) =>

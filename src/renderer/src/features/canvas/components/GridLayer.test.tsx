@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { GridLayer } from "./GridLayer";
 import { MM_TO_PX, PAD } from "../constants";
+import { useAppConfigStore } from "../../../store/appConfigStore";
 
 describe("GridLayer", () => {
   const bedW = 220;
@@ -99,5 +100,24 @@ describe("GridLayer", () => {
     // Should have lines from 0 to bedH in 10mm increments
     const expectedCount = Math.floor(bedH / 10) + 1;
     expect(hLines.length).toBe(expectedCount);
+  });
+
+  describe("in inches", () => {
+    afterEach(() => useAppConfigStore.setState({ displayUnit: "mm" }));
+
+    it("draws a line every inch, with a major every 6 in", () => {
+      useAppConfigStore.setState({ displayUnit: "in" });
+      const { container } = render(
+        <svg>
+          <GridLayer bedW={bedW} bedH={bedH} getBedY={getBedY} />
+        </svg>,
+      );
+      // 220 mm is 8.66 in: lines at 0..8.
+      expect(container.querySelectorAll('line[data-testid^="grid-v-"]')).toHaveLength(9);
+      const six = container.querySelector('[data-testid="grid-v-6"]');
+      expect(six?.getAttribute("x1")).toBe(String(PAD + 6 * 25.4 * MM_TO_PX));
+      expect(six?.getAttribute("stroke-width")).toBe("0.8");
+      expect(container.querySelector('[data-testid="grid-v-5"]')?.getAttribute("stroke-width")).toBe("0.3");
+    });
   });
 });

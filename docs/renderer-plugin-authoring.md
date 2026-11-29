@@ -54,7 +54,7 @@ and dot-directories are skipped, and symlinks are ignored rather than followed.
   "renderTimeoutMs": 8000,
   "defaults": { "dotSizeMM": 1.2, "invert": false, "grid": "square" },
   "fields": [
-    { "type": "number", "key": "dotSizeMM", "label": "Dot size (mm)", "min": 0.2, "max": 10, "step": 0.1 },
+    { "type": "number", "key": "dotSizeMM", "label": "Dot size", "length": true, "min": 0.2, "max": 10, "step": 0.1 },
     { "type": "boolean", "key": "invert", "label": "Invert tones" },
     {
       "type": "select", "key": "grid", "label": "Grid",
@@ -98,7 +98,10 @@ output. Keys must be unique.
 **`number`** — requires finite `min`, `max` and `step`, with `min <= max` and
 `step > 0`. Optional `control` of `"input"` (default) or `"slider"`. Optional
 `presets`, each `{ label, delta, ariaLabel?, icon? }`, shown as nudge buttons
-that add `delta` to the current value.
+that add `delta` to the current value. Set `"length": true` when the value is
+a length: your plugin always gets millimetres (as do `min`, `max`, `step` and
+`delta`), but the user sees and types it in their chosen unit, mm or inches,
+and the label gets that unit added, so leave it out of `label`.
 
 **`boolean`** — a checkbox. Nothing else to configure.
 

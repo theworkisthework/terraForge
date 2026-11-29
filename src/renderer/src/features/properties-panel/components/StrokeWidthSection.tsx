@@ -1,5 +1,13 @@
 import { useId } from "react";
 import { MAX_STROKE_WIDTH_MM, MIN_STROKE_WIDTH_MM } from "../../../../../types";
+import { LengthInput } from "../../../components/ui";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { mmToInputValue, unitLabel, type LengthUnit } from "../../../utils/units";
+
+/** A width for a screen reader: "0.5 mm", "0.0197 in". */
+function formatWidth(mm: number, unit: LengthUnit): string {
+  return `${mmToInputValue(mm, unit)} ${unitLabel(unit)}`;
+}
 
 /** The slider's range, in mm. Typed widths may go beyond it, to the MIN/MAX limits. */
 export const SLIDER_MIN_MM = 0.03; // the finest fine-liners
@@ -44,7 +52,7 @@ export function StrokeWidthSection({
   onChangeHairline,
 }: StrokeWidthSectionProps) {
   const value = strokeWidthMM ?? defaultStrokeWidthMM;
-  const displayValue = Math.round(value * 1000) / 1000;
+  const unit = useDisplayUnit();
   const hairlineLabelId = useId();
 
   return (
@@ -58,7 +66,7 @@ export function StrokeWidthSection({
         <input
           type="range"
           aria-label="Stroke width"
-          aria-valuetext={`${displayValue} mm`}
+          aria-valuetext={formatWidth(value, unit)}
           min={0}
           max={SLIDER_STEPS}
           step={1}
@@ -70,22 +78,21 @@ export function StrokeWidthSection({
         {/* Out-of-range entries (such as the 0 on the way to typing 0.05)
             are ignored rather than clamped, so they never rewrite the field
             mid-edit. */}
-        <input
-          type="number"
+        <LengthInput
           aria-label="Stroke width value"
-          min={MIN_STROKE_WIDTH_MM}
-          max={MAX_STROKE_WIDTH_MM}
-          step={0.01}
-          value={displayValue}
+          minMm={MIN_STROKE_WIDTH_MM}
+          maxMm={MAX_STROKE_WIDTH_MM}
+          stepMm={0.01}
+          valueMm={value}
           disabled={hairline}
-          onChange={(e) => {
-            const next = validWidth(e.target.valueAsNumber);
+          onChangeMm={(mm) => {
+            const next = validWidth(mm);
             if (next !== null) onChangeStrokeWidth(next);
           }}
           className="w-14 shrink-0 bg-app border border-border-ui rounded px-1.5 py-1 text-xs text-content focus:border-accent outline-none disabled:cursor-not-allowed"
         />
         <span className="w-6 shrink-0 text-right text-[10px] text-content-faint">
-          mm
+          {unitLabel(unit)}
         </span>
       </div>
       <div className="flex items-center gap-2 mt-2">

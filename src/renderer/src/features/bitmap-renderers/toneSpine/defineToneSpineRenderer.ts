@@ -67,13 +67,13 @@ const TRUNCATED_WARNING =
 
 /** The standard spacing control, with a label naming what is being spaced. */
 export function spacingField(label: string, ariaLabel?: string): BitmapRendererNumberFieldSchema {
-  return { type: "number", key: "spacingMM", label, ariaLabel, min: 0.1, max: 50, step: 0.1 };
+  return { type: "number", key: "spacingMM", label, ariaLabel, length: true, min: 0.1, max: 50, step: 0.1 };
 }
 
 /** The waveform's cycle length where the image is light; darker areas cycle
  * faster, by the shared "Tone → frequency" setting. */
 export function toothWidthField(ariaLabel?: string): BitmapRendererNumberFieldSchema {
-  return { type: "number", key: "toothWidthMM", label: "Light tooth (mm)", ariaLabel, min: 0.1, max: 50, step: 0.1 };
+  return { type: "number", key: "toothWidthMM", label: "Light tooth", ariaLabel, length: true, min: 0.1, max: 50, step: 0.1 };
 }
 
 /** How much faster the waveform cycles in dark areas — see
@@ -83,7 +83,7 @@ function toneFrequencyField(): BitmapRendererNumberFieldSchema {
 }
 
 export function amplitudeField(ariaLabel?: string): BitmapRendererNumberFieldSchema {
-  return { type: "number", key: "amplitudeMM", label: "Amplitude (mm)", ariaLabel, min: 0, max: 50, step: 0.1 };
+  return { type: "number", key: "amplitudeMM", label: "Amplitude", ariaLabel, length: true, min: 0, max: 50, step: 0.1 };
 }
 
 /** Removes `ariaLabel: undefined` so field objects stay identical to hand-written ones. */

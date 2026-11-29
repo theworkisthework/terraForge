@@ -7,6 +7,9 @@ import {
   RotateCw,
 } from "lucide-react";
 import type { BitmapRendererFieldSchema, BitmapRendererIconName } from "../../../../../types";
+import { LengthInput } from "../../../components/ui";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { unitLabel } from "../../../utils/units";
 
 const FIELD_ICONS: Record<BitmapRendererIconName, typeof RotateCw> = {
   "rotate-cw": RotateCw,
@@ -42,7 +45,10 @@ export function RendererFieldControl({
   value: number | boolean | string | undefined;
   onChange: (value: number | boolean | string) => void;
 }) {
-  const ariaLabel = field.ariaLabel ?? field.label;
+  const unit = useDisplayUnit();
+  // A length field's label gets the display unit; the value stays in mm.
+  const label = field.type === "number" && field.length ? `${field.label} (${unitLabel(unit)})` : field.label;
+  const ariaLabel = field.ariaLabel ?? label;
 
   if (field.type === "boolean") {
     return (
@@ -103,9 +109,38 @@ export function RendererFieldControl({
 
   const numericValue = Number(value ?? 0);
   const clamp = (next: number) => Math.min(field.max, Math.max(field.min, next));
+  const numberInput =
+    field.length && field.control !== "slider" ? (
+      <LengthInput
+        aria-label={ariaLabel}
+        minMm={field.min}
+        maxMm={field.max}
+        stepMm={field.step}
+        valueMm={numericValue}
+        onChangeMm={(mm) => onChange(clamp(mm))}
+        className={`${inputClassName} mt-0`}
+      />
+    ) : (
+      <input
+        aria-label={ariaLabel}
+        type={field.control === "slider" ? "range" : "number"}
+        min={field.min}
+        max={field.max}
+        step={field.step}
+        value={numericValue}
+        onChange={(event) =>
+          Number.isFinite(event.target.valueAsNumber) && onChange(clamp(event.target.valueAsNumber))
+        }
+        className={
+          field.control === "slider"
+            ? "min-w-0 flex-1 accent-accent"
+            : `${inputClassName} mt-0`
+        }
+      />
+    );
   return (
     <label className="text-[10px] text-content-muted block">
-      {field.label}
+      {label}
       {/*
         min-w-0 on the row and the slider itself: a flex/range-input child's
         default automatic minimum size is its intrinsic content width, which
@@ -116,22 +151,7 @@ export function RendererFieldControl({
         already applies to its own range input.
       */}
       <div className="mt-1 flex min-w-0 items-center gap-1.5">
-        <input
-          aria-label={ariaLabel}
-          type={field.control === "slider" ? "range" : "number"}
-          min={field.min}
-          max={field.max}
-          step={field.step}
-          value={numericValue}
-          onChange={(event) =>
-            Number.isFinite(event.target.valueAsNumber) && onChange(clamp(event.target.valueAsNumber))
-          }
-          className={
-            field.control === "slider"
-              ? "min-w-0 flex-1 accent-accent"
-              : `${inputClassName} mt-0`
-          }
-        />
+        {numberInput}
         {field.presets?.map((preset) => (
           <button
             key={preset.label}

@@ -18,7 +18,7 @@ export const rasterLinesRenderer = defineToneSpineRenderer({
   id: RASTER_LINES_RENDERER_ID,
   label: "Row & diagonal lines",
   revision: 1,
-  fields: [spacingField("Line spacing (mm)"), toothWidthField(), amplitudeField()],
+  fields: [spacingField("Line spacing"), toothWidthField(), amplitudeField()],
   defaults: { spacingMM: 2, toothWidthMM: 3, amplitudeMM: 1 },
   // Separated inks are rotated through the lines' 180° repeat, like print
   // screens set at different angles.

@@ -1,5 +1,6 @@
 import type { SvgImport } from "../../../../../types";
 import { NumberField } from "./NumberField";
+import { LengthField } from "./LengthField";
 
 interface HatchFillSectionProps {
   imp: SvgImport;
@@ -57,8 +58,8 @@ export function HatchFillSection({
 
       {imp.hatchEnabled && (
         <div>
-          <NumberField
-            label="Spacing (mm)"
+          <LengthField
+            label="Spacing"
             value={imp.hatchSpacingMM ?? defaultSpacingMM}
             onChange={(v) => {
               if (!Number.isFinite(v)) return;

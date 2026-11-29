@@ -1,6 +1,13 @@
 import React from "react";
 import { Section } from "../Section";
+import { useAppConfigStore } from "../../../../store/appConfigStore";
+import type { LengthUnit } from "../../../../utils/units";
 import type { MachineConfigDialogController } from "../../hooks/useMachineConfigDialogController";
+
+const UNIT_OPTIONS: { unit: LengthUnit; label: string }[] = [
+  { unit: "mm", label: "Millimetres (mm)" },
+  { unit: "in", label: "Inches (in)" },
+];
 
 interface AppTogglesSectionsProps {
   controller: MachineConfigDialogController;
@@ -23,9 +30,34 @@ export function AppTogglesSections({ controller }: AppTogglesSectionsProps) {
     setShowMachineCoordinates,
     setRespectSvgColorsOnCanvas,
   } = appConfig;
+  const displayUnit = useAppConfigStore((s) => s.displayUnit);
+  const setDisplayUnit = useAppConfigStore((s) => s.setDisplayUnit);
 
   return (
     <>
+      <Section title="Units">
+        <div role="radiogroup" aria-label="Display units" className="flex gap-6">
+          {UNIT_OPTIONS.map(({ unit, label }) => (
+            <label key={unit} className="flex items-center gap-2 cursor-pointer text-sm text-content">
+              <input
+                type="radio"
+                name="display-unit"
+                checked={displayUnit === unit}
+                onChange={() => setDisplayUnit(unit)}
+                className="accent-accent"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-content-faint mt-2">
+          The unit for the workspace: rulers, grid, object sizes and positions,
+          G-code options, jogging and the position readout. Machine setup (this
+          dialog) and G-code itself are always in millimetres. Right-click a
+          ruler to switch quickly.
+        </p>
+      </Section>
+
       <Section title="G-code Pass Settings">
         <label className="flex items-start gap-3 cursor-pointer">
           <input

@@ -321,6 +321,25 @@ describe("discoverRendererPlugins", () => {
       expect(message).toMatch(/options\[0\]\.value/);
     });
 
+    it("accepts a length field, and rejects a length flag that is not a boolean", async () => {
+      await writePlugin(pluginsDir, "lengthy", {
+        ...validManifest,
+        id: "acme.lengthy",
+        defaults: { angle: 0 },
+        fields: [{ ...numberField, length: true }],
+      });
+      expect((await discoverRendererPlugins(pluginsDir)).errors).toEqual([]);
+      await rm(join(pluginsDir, "lengthy"), { recursive: true });
+
+      expect(
+        await errorFor({
+          ...validManifest,
+          defaults: { angle: 0 },
+          fields: [{ ...numberField, length: "mm" }],
+        }),
+      ).toMatch(/length must be a boolean/);
+    });
+
     it("rejects a control the panel cannot render", async () => {
       expect(
         await errorFor({

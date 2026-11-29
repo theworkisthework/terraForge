@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../ConfirmDialog";
 import { Button } from "../ui";
 import { TabHeader } from "../TabHeader";
 import { useModalFocus } from "../../hooks/useModalFocus";
+import { DisplayUnitOverride } from "../../hooks/useDisplayUnit";
 import { PEN_DEFAULTS } from "./utils/machineConfigDefaults";
 import {
   MachineConfigurationsTab,
@@ -38,7 +39,8 @@ export function MachineConfigDialog({ onClose }: Props) {
   const { ref, onKeyDown } = useModalFocus<HTMLDivElement>();
 
   return (
-    <>
+    // Machine setup is always in mm, whatever the workspace's display unit.
+    <DisplayUnitOverride.Provider value="mm">
       <div
         ref={ref}
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
@@ -170,6 +172,6 @@ export function MachineConfigDialog({ onClose }: Props) {
           onConfirm={() => controller.setAlertInfo(null)}
         />
       )}
-    </>
+    </DisplayUnitOverride.Provider>
   );
 }

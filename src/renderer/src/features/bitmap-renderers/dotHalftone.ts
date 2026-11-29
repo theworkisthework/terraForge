@@ -25,7 +25,7 @@ export const dotHalftoneDefaults: BitmapRendererSettings = {
 };
 
 const HALFTONE_FIELDS: BitmapRendererFieldSchema[] = [
-  { type: "number", key: "spacingMM", label: "Cell spacing (mm)", min: 0.1, max: 50, step: 0.1 },
+  { type: "number", key: "spacingMM", label: "Cell spacing", length: true, min: 0.1, max: 50, step: 0.1 },
   { type: "number", key: "dotScale", label: "Dot scale", min: 0.5, max: 3, step: 0.05 },
   angleField(),
   ...originFields(),

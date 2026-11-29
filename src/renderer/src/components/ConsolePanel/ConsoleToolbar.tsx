@@ -1,5 +1,12 @@
 import { Button } from "../ui";
 import type { MachineStatus } from "../../../../types";
+import { useDisplayUnit } from "../../hooks/useDisplayUnit";
+import { formatLength, type LengthUnit } from "../../utils/units";
+
+/** "X:1.00 Y:2.00 Z:0.50" in the display unit. */
+function formatPosition(p: { x: number; y: number; z: number }, unit: LengthUnit): string {
+  return `X:${formatLength(p.x, unit)} Y:${formatLength(p.y, unit)} Z:${formatLength(p.z, unit)}`;
+}
 import { AlertTriangle, CircleStop } from "lucide-react";
 
 interface ConsoleToolbarProps {
@@ -36,6 +43,7 @@ export function ConsoleToolbar({
   onClear,
   onAlarmClear,
 }: ConsoleToolbarProps) {
+  const unit = useDisplayUnit();
   return (
     <div
       className={`relative flex items-center justify-between px-3 py-1 ${collapsed ? "" : "border-b border-border-ui"}`}
@@ -72,14 +80,9 @@ export function ConsoleToolbar({
         {status?.wpos && (
           <span className="text-xs text-content-faint">
             {showMachineCoordinates ? "Local: " : ""}
-            X:{status.wpos.x.toFixed(2)} Y:{status.wpos.y.toFixed(2)} Z:
-            {status.wpos.z.toFixed(2)}
+            {formatPosition(status.wpos, unit)}
             {showMachineCoordinates && status?.mpos && (
-              <span>
-                {" "}
-                [Machine: X:{status.mpos.x.toFixed(2)} Y:
-                {status.mpos.y.toFixed(2)} Z:{status.mpos.z.toFixed(2)}]
-              </span>
+              <span> [Machine: {formatPosition(status.mpos, unit)}]</span>
             )}
           </span>
         )}

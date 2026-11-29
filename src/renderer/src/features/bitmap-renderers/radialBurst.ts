@@ -75,7 +75,7 @@ export const radialBurstRenderer = defineToneSpineRenderer({
   label: "Radial burst",
   // 2: rays added as they spread, at a set spacing, replacing a fixed count.
   revision: 2,
-  fields: [spacingField("Ray spacing (mm)"), toothWidthField(), amplitudeField()],
+  fields: [spacingField("Ray spacing"), toothWidthField(), amplitudeField()],
   defaults: { spacingMM: 3, toothWidthMM: 4, amplitudeMM: 1.5 },
   *strands({ originX, originY, angleRad: baseAngle, spacing, targetSegmentLength, width, height, maxRadius, inkIndex }) {
     // Separated inks are rotated by golden-ratio steps of the innermost ray

@@ -66,7 +66,7 @@ export const spiralAmplitudeRenderer = defineToneSpineRenderer({
   // settled on "amplitudeMM"; drawings saved then are read under the new key.
   renamedSettings: { amplitude: "amplitudeMM" },
   fields: [
-    spacingField("Spacing (mm)", "Spiral spacing"),
+    spacingField("Spacing", "Spiral spacing"),
     toothWidthField("Tooth width"),
     amplitudeField("Bitmap amplitude"),
   ],

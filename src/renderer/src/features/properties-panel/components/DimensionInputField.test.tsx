@@ -7,7 +7,7 @@ describe("DimensionInputField", () => {
     const onChange = vi.fn();
 
     render(
-      <DimensionInputField label="W (mm)" value={12.5} onChange={onChange} />,
+      <DimensionInputField label="W" value={12.5} onChange={onChange} />,
     );
 
     expect(screen.getByText("W (mm)")).toBeTruthy();

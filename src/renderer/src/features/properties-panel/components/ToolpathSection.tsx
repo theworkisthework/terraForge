@@ -16,6 +16,8 @@ import {
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import { estimateDuration, formatBytes } from "../utils/toolpathMetrics";
 import { SLIDER_STEPS, sliderToWidth, widthToSlider } from "./StrokeWidthSection";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { formatLength, rateLabel, unitLabel } from "../../../utils/units";
 
 /**
  * Lucide has no "palette-off" glyph, so overlay the same diagonal slash that
@@ -67,6 +69,9 @@ function ToolpathDetails({
   "toolpath" | "opacity" | "penWidthMM" | "hairline" | "onSetOpacity" | "onSetPenWidthMM" | "onSetHairline"
 > & { duration: string }) {
   const hairlineLabelId = useId();
+  const unit = useDisplayUnit();
+  // No trailing zeros: "0.5", "0.02".
+  const penWidth = String(Number(formatLength(penWidthMM, unit)));
   return (
     <div className="pl-6 pr-3 pb-2 pt-1 border-t border-border-ui/20 space-y-1">
       <div className="flex justify-between text-[10px]">
@@ -89,7 +94,7 @@ function ToolpathDetails({
         <div className="flex justify-between text-[10px]">
           <span className="text-content-faint">Feedrate</span>
           <span className="text-content font-mono">
-            {Math.round(toolpath.feedrate)} mm/min
+            {formatLength(toolpath.feedrate, unit, 0)} {rateLabel(unit)}
           </span>
         </div>
       )}
@@ -121,14 +126,15 @@ function ToolpathDetails({
           max={SLIDER_STEPS}
           step={1}
           value={widthToSlider(penWidthMM)}
-          aria-valuetext={`${Math.round(penWidthMM * 100) / 100} mm`}
+          aria-valuetext={`${penWidth} ${unitLabel(unit)}`}
           disabled={hairline}
           onChange={(e) => onSetPenWidthMM(sliderToWidth(Number(e.target.value)))}
           className="min-w-0 accent-accent disabled:opacity-50 disabled:cursor-not-allowed"
           aria-label="Toolpath pen width"
         />
         <span className={`text-content font-mono text-right whitespace-nowrap ${hairline ? "opacity-50" : ""}`}>
-          {Math.round(penWidthMM * 100) / 100}mm
+          {penWidth}
+          {unitLabel(unit)}
         </span>
 
         <span id={hairlineLabelId} className="text-content-faint whitespace-nowrap">
