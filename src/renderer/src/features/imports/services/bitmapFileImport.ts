@@ -1,7 +1,7 @@
 /**
  * Turning an image file into a bitmap import: stored at a resolution the
- * pen can use, rendered once with the default renderer, and placed at the
- * machine origin's corner.
+ * pen can use, rendered once with the default renderer, and placed by the
+ * machine origin (see importPlacement).
  */
 import { v4 as uuid } from "uuid";
 import {
@@ -13,6 +13,7 @@ import {
 import { getBitmapRenderer } from "../../bitmap-renderers/registry";
 import { computeBitmapFitScale } from "../../properties-panel/utils/pageBounds";
 import { pageColors } from "../../../utils/paper";
+import { initialImportPosition } from "./importPlacement";
 import type { MachineConfig, PageSize, PageTemplate, SvgImport } from "../../../../../types";
 
 /** The MIME type for a bitmap file's extension; PNG unless JPEG or WebP. */
@@ -71,14 +72,14 @@ export async function buildBitmapImport(
   const { bitmapRendererPath, paths, rendererVersion, warnings } = await materializeBitmapLayers(renderInputs, { surface });
   const objW = imageWidth * baseScale;
   const objH = imageHeight * baseScale;
-  const origin = machine?.origin ?? "bottom-left";
+  const { x, y } = initialImportPosition(objW, objH, machine);
   return {
     id: importId,
     name,
     kind: "bitmap",
     paths,
-    x: origin.includes("right") ? (machine?.bedWidth ?? 220) - objW : 0,
-    y: origin.includes("top") ? -objH : 0,
+    x,
+    y,
     scale: baseScale,
     rotation: 0,
     visible: true,

@@ -77,6 +77,38 @@ describe("collectGeometry", () => {
     expect(result!.points[0].repeats).toBe(2);
   });
 
+  it.each([
+    // [origin, stored x, stored y, expected machine bounds]
+    ["center", 80, 70, { xMin: -20, xMax: 20, yMin: -10, yMax: 10 }],
+    ["top-left", 0, -20, { xMin: 0, xMax: 40, yMin: 0, yMax: 20 }],
+  ] as const)(
+    "plots a %s import where the canvas draws it (top edge at y + height)",
+    async (origin, x, y, bounds) => {
+      const result = await collectGeometry(
+        [
+          createVectorObject({
+            path: "M0 0 L40 0 L40 20 L0 20 Z",
+            originalWidth: 40,
+            originalHeight: 20,
+            x,
+            y,
+          }),
+        ],
+        createMachineConfig({ origin, bedWidth: 200, bedHeight: 200 }),
+        undefined,
+        [],
+        noHooks,
+      );
+      const pts = result!.subpaths.flatMap((sp) => sp.points);
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      expect(Math.min(...xs)).toBeCloseTo(bounds.xMin, 9);
+      expect(Math.max(...xs)).toBeCloseTo(bounds.xMax, 9);
+      expect(Math.min(...ys)).toBeCloseTo(bounds.yMin, 9);
+      expect(Math.max(...ys)).toBeCloseTo(bounds.yMax, 9);
+    },
+  );
+
   it("reports each object that adds nothing to the job, and why", async () => {
     const skipped: [string, string][] = [];
     const objects = [

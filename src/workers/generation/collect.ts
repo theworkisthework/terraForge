@@ -17,11 +17,16 @@ import {
 import type { TravelPoint, TravelSubpath } from "./output";
 import { distanceMM } from "./inkService";
 
-export function normalizeTopOriginAnchorObject(
+export function normalizeTopDownAnchorObject(
   obj: VectorObject,
   config: MachineConfig,
 ): VectorObject | null {
-  if (config.origin !== "top-left" && config.origin !== "top-right") {
+  // The canvas lays out top-* and centre origins in the same top-down frame.
+  if (
+    config.origin !== "top-left" &&
+    config.origin !== "top-right" &&
+    config.origin !== "center"
+  ) {
     return null;
   }
 
@@ -31,7 +36,7 @@ export function normalizeTopOriginAnchorObject(
     return null;
   }
 
-  // Canvas top-origin placement stores import Y one object-height above the
+  // In that frame the canvas stores import Y one object-height above the
   // visual top edge. Shift to the actual machine-space top-edge anchor before
   // flattening so generated toolpaths align with canvas placement.
   return {
@@ -417,7 +422,7 @@ export interface CollectedGeometry {
 }
 
 /** A point tap where it lands on the bed (or page), if it does. Tries the
- * top-origin-normalised placement first, then the stored one, for data
+ * top-down-normalised placement first, then the stored one, for data
  * saved before that normalisation. */
 function placePointTap(
   obj: VectorObject,
@@ -537,7 +542,7 @@ export async function collectGeometry(
   for (let i = 0; i < sorted.length; i++) {
     if (hooks.isCancelled()) return null;
     const obj = sorted[i];
-    const normalized = normalizeTopOriginAnchorObject(obj, config);
+    const normalized = normalizeTopDownAnchorObject(obj, config);
 
     const tap = placePointTap(obj, normalized, config, options?.pageClip);
     if (tap) result.points.push(tap);
