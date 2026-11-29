@@ -66,7 +66,7 @@ export function useImportsByGroupListModel({
   onCloseStepFlyout,
   onSelectRotStep,
   onToggleCentreMarker,
-  onSyncStrokeWidth,
+  onSyncStrokePreview,
   onApplyHatch,
 }: ImportsByGroupListProps) {
   const { pageW, pageH, canAlignToTemplate, marginMM } = resolvePageBounds({
@@ -122,7 +122,7 @@ export function useImportsByGroupListModel({
     onCloseStepFlyout,
     onSelectRotStep,
     onToggleCentreMarker,
-    onSyncStrokeWidth,
+    onSyncStrokePreview,
     onApplyHatch,
   });
 

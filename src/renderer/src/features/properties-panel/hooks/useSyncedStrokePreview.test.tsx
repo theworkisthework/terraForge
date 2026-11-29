@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { LayerGroup, SvgImport } from "../../../../../types";
-import { useSyncedStrokeWidth } from "./useSyncedStrokeWidth";
+import { useSyncedStrokePreview } from "./useSyncedStrokePreview";
 
 const importA: SvgImport = {
   id: "imp-a",
@@ -55,11 +55,11 @@ const groupedLayer: LayerGroup = {
   importIds: ["imp-a", "imp-b"],
 };
 
-describe("useSyncedStrokeWidth", () => {
+describe("useSyncedStrokePreview", () => {
   it("syncs width across imports in the same group", () => {
     const updateImport = vi.fn();
     const { result } = renderHook(() =>
-      useSyncedStrokeWidth({
+      useSyncedStrokePreview({
         imports: [importA, importB, importC],
         layerGroups: [groupedLayer],
         importGroupId: (importId) =>
@@ -68,7 +68,7 @@ describe("useSyncedStrokeWidth", () => {
       }),
     );
 
-    result.current("imp-a", 0.8);
+    result.current("imp-a", { strokeWidthMM: 0.8 });
 
     expect(updateImport).toHaveBeenCalledTimes(2);
     expect(updateImport).toHaveBeenCalledWith("imp-a", { strokeWidthMM: 0.8 });
@@ -78,7 +78,7 @@ describe("useSyncedStrokeWidth", () => {
   it("syncs width across all ungrouped imports", () => {
     const updateImport = vi.fn();
     const { result } = renderHook(() =>
-      useSyncedStrokeWidth({
+      useSyncedStrokePreview({
         imports: [importA, importB, importC],
         layerGroups: [groupedLayer],
         importGroupId: (importId) =>
@@ -87,9 +87,28 @@ describe("useSyncedStrokeWidth", () => {
       }),
     );
 
-    result.current("imp-c", 0.5);
+    result.current("imp-c", { strokeWidthMM: 0.5 });
 
     expect(updateImport).toHaveBeenCalledTimes(1);
     expect(updateImport).toHaveBeenCalledWith("imp-c", { strokeWidthMM: 0.5 });
+  });
+
+  it("syncs the hairline preview across the group", () => {
+    const updateImport = vi.fn();
+    const { result } = renderHook(() =>
+      useSyncedStrokePreview({
+        imports: [importA, importB, importC],
+        layerGroups: [groupedLayer],
+        importGroupId: (importId) =>
+          groupedLayer.importIds.includes(importId) ? groupedLayer.id : null,
+        updateImport,
+      }),
+    );
+
+    result.current("imp-b", { strokeHairline: true });
+
+    expect(updateImport).toHaveBeenCalledTimes(2);
+    expect(updateImport).toHaveBeenCalledWith("imp-a", { strokeHairline: true });
+    expect(updateImport).toHaveBeenCalledWith("imp-b", { strokeHairline: true });
   });
 });

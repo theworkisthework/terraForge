@@ -41,7 +41,7 @@ export function ImportPropertiesForm({
   onCloseStepFlyout,
   onSelectRotStep,
   onToggleCentreMarker,
-  onChangeStrokeWidth,
+  onChangeStrokePreview,
   onApplyHatch,
 }: ImportPropertiesFormProps) {
   const {
@@ -123,10 +123,15 @@ export function ImportPropertiesForm({
         sharedTransformProps={sharedTransformProps}
       />
 
-      {imp.kind !== "bitmap" && <>
-        <StrokeOptionsSection imp={imp} onUpdate={onUpdate} />
-        <StrokeWidthSection strokeWidthMM={imp.strokeWidthMM} defaultStrokeWidthMM={DEFAULT_STROKE_WIDTH_MM} onChangeStrokeWidth={onChangeStrokeWidth} />
-      </>}
+      {imp.kind !== "bitmap" && <StrokeOptionsSection imp={imp} onUpdate={onUpdate} />}
+      {/* Bitmap imports too: their rendered preview is drawn with the same pen. */}
+      <StrokeWidthSection
+        strokeWidthMM={imp.strokeWidthMM}
+        defaultStrokeWidthMM={DEFAULT_STROKE_WIDTH_MM}
+        hairline={imp.strokeHairline ?? false}
+        onChangeStrokeWidth={(strokeWidthMM) => onChangeStrokePreview({ strokeWidthMM })}
+        onChangeHairline={(strokeHairline) => onChangeStrokePreview({ strokeHairline })}
+      />
       {/*
         Not bitmap-excluded: a dot-producing bitmap renderer (e.g. dot
         halftone) synthesizes real hasFill/pointTap paths, and both sections

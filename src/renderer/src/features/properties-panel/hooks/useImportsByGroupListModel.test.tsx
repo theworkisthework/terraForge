@@ -72,7 +72,7 @@ describe("useImportsByGroupListModel", () => {
       onCloseStepFlyout: vi.fn(),
       onSelectRotStep: vi.fn(),
       onToggleCentreMarker: vi.fn(),
-      onSyncStrokeWidth: vi.fn(),
+      onSyncStrokePreview: vi.fn(),
       onApplyHatch: vi.fn(),
     };
 

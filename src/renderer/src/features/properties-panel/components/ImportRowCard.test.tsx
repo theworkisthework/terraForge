@@ -82,7 +82,7 @@ const baseProps = {
   onCloseStepFlyout: vi.fn(),
   onSelectRotStep: vi.fn(),
   onToggleCentreMarker: vi.fn(),
-  onChangeStrokeWidth: vi.fn(),
+  onChangeStrokePreview: vi.fn(),
   onApplyHatch: vi.fn(),
 };
 

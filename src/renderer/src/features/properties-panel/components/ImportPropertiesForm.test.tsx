@@ -48,7 +48,7 @@ const baseProps = {
   onCloseStepFlyout: vi.fn(),
   onSelectRotStep: vi.fn(),
   onToggleCentreMarker: vi.fn(),
-  onChangeStrokeWidth: vi.fn(),
+  onChangeStrokePreview: vi.fn(),
   onApplyHatch: vi.fn(),
 };
 
@@ -107,5 +107,28 @@ describe("ImportPropertiesForm", () => {
     const lockBtn = screen.getByTitle("Ratio locked — click to unlock");
     fireEvent.click(lockBtn);
     expect(onRatioLockedChange).toHaveBeenCalledWith(false);
+  });
+
+  it("sends stroke width and hairline changes as stroke preview changes", () => {
+    const onChangeStrokePreview = vi.fn();
+    render(<ImportPropertiesForm {...baseProps} onChangeStrokePreview={onChangeStrokePreview} />);
+
+    fireEvent.change(screen.getByRole("slider", { name: "Stroke width" }), { target: { value: "1.2" } });
+    expect(onChangeStrokePreview).toHaveBeenCalledWith({ strokeWidthMM: 1.2 });
+
+    fireEvent.click(screen.getByRole("switch", { name: "Hairline preview" }));
+    expect(onChangeStrokePreview).toHaveBeenCalledWith({ strokeHairline: true });
+  });
+
+  it("shows the stroke width controls for bitmap imports too", () => {
+    render(
+      <ImportPropertiesForm
+        {...baseProps}
+        imp={{ ...mockImp, kind: "bitmap", bitmapDataUrl: "data:image/png;base64,xxxx", strokeHairline: true }}
+      />,
+    );
+
+    expect(screen.getByRole("slider", { name: "Stroke width" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Hairline preview" })).toHaveAttribute("aria-checked", "true");
   });
 });

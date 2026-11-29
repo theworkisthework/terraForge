@@ -1,4 +1,5 @@
 import type { DragEvent } from "react";
+import type { StrokePreviewChanges } from "../hooks/useSyncedStrokePreview";
 import type { SvgImport, SvgPath } from "../../../../../types";
 import type { OriginType } from "../../../../../types";
 import type { RotStep } from "../utils/rotation";
@@ -80,7 +81,7 @@ export interface ImportRowCardProps {
   onCloseStepFlyout: () => void;
   onSelectRotStep: (s: RotStep) => void;
   onToggleCentreMarker: () => void;
-  onChangeStrokeWidth: (value: number) => void;
+  onChangeStrokePreview: (changes: StrokePreviewChanges) => void;
   onApplyHatch: (
     importId: string,
     spacingMM: number,

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import type { StrokePreviewChanges } from "./useSyncedStrokePreview";
 import type { SvgImport, SvgPath } from "../../../../../types";
 import type { OriginType } from "../../../../../types";
 import type { RotStep } from "../utils/rotation";
@@ -71,7 +72,7 @@ interface UseImportRowRendererArgs {
   onCloseStepFlyout: () => void;
   onSelectRotStep: (s: RotStep) => void;
   onToggleCentreMarker: () => void;
-  onSyncStrokeWidth: (importId: string, widthMM: number) => void;
+  onSyncStrokePreview: (importId: string, changes: StrokePreviewChanges) => void;
   onApplyHatch: (
     importId: string,
     spacingMM: number,
@@ -126,7 +127,7 @@ export function useImportRowRenderer({
   onCloseStepFlyout,
   onSelectRotStep,
   onToggleCentreMarker,
-  onSyncStrokeWidth,
+  onSyncStrokePreview,
   onApplyHatch,
 }: UseImportRowRendererArgs) {
   return useCallback(
@@ -203,7 +204,7 @@ export function useImportRowRenderer({
           onCloseStepFlyout={onCloseStepFlyout}
           onSelectRotStep={onSelectRotStep}
           onToggleCentreMarker={onToggleCentreMarker}
-          onChangeStrokeWidth={(value) => onSyncStrokeWidth(imp.id, value)}
+          onChangeStrokePreview={(changes) => onSyncStrokePreview(imp.id, changes)}
           onApplyHatch={onApplyHatch}
         />
       );
@@ -254,7 +255,7 @@ export function useImportRowRenderer({
       onCloseStepFlyout,
       onSelectRotStep,
       onToggleCentreMarker,
-      onSyncStrokeWidth,
+      onSyncStrokePreview,
       onApplyHatch,
     ],
   );

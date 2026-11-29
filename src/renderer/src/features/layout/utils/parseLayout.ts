@@ -76,7 +76,7 @@ function checkImport(imp: unknown, index: number): asserts imp is SvgImport & Js
   field(imp, where, "viewBoxY", "number", 0);
   field(imp, where, "visible", "boolean", true);
   for (const key of ["scaleX", "scaleY", "hatchSpacingMM", "hatchAngleDeg", "strokeWidthMM"]) field(imp, where, key, "number");
-  for (const key of ["hatchEnabled", "strokeEnabled", "plotPointsEnabled", "generatedStrokeForNoStroke"]) {
+  for (const key of ["hatchEnabled", "strokeEnabled", "plotPointsEnabled", "generatedStrokeForNoStroke", "strokeHairline"]) {
     field(imp, where, key, "boolean");
   }
   for (const key of ["bitmapDataUrl", "bitmapRendererPath", "bitmapRendererId"]) field(imp, where, key, "string");

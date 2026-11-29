@@ -58,7 +58,7 @@ export function ImportRowCard({
   onCloseStepFlyout,
   onSelectRotStep,
   onToggleCentreMarker,
-  onChangeStrokeWidth,
+  onChangeStrokePreview,
   onApplyHatch,
 }: ImportRowCardProps) {
   const [groupBy, setGroupBy] = useState<"layer" | "color">("layer");
@@ -152,7 +152,7 @@ export function ImportRowCard({
           onCloseStepFlyout={onCloseStepFlyout}
           onSelectRotStep={onSelectRotStep}
           onToggleCentreMarker={onToggleCentreMarker}
-          onChangeStrokeWidth={onChangeStrokeWidth}
+          onChangeStrokePreview={onChangeStrokePreview}
           onApplyHatch={onApplyHatch}
         />
       )}
