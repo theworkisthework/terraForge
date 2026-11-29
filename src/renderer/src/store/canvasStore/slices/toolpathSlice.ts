@@ -1,6 +1,6 @@
 import type { CanvasStateCreator, ToolpathSlice } from "../types";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
-import { DEFAULT_STROKE_WIDTH_MM } from "../../../../../types";
+import { DEFAULT_STROKE_WIDTH_MM, MAX_STROKE_WIDTH_MM, MIN_STROKE_WIDTH_MM } from "../../../../../types";
 
 export const createToolpathSlice: CanvasStateCreator<ToolpathSlice> = (
   set,
@@ -62,7 +62,7 @@ export const createToolpathSlice: CanvasStateCreator<ToolpathSlice> = (
 
   setToolpathPenWidthMM: (widthMM) =>
     set((state) => {
-      state.toolpathPenWidthMM = Math.max(0, widthMM);
+      state.toolpathPenWidthMM = Math.max(MIN_STROKE_WIDTH_MM, Math.min(MAX_STROKE_WIDTH_MM, widthMM));
     }),
 
   setToolpathHairline: (hairline) =>

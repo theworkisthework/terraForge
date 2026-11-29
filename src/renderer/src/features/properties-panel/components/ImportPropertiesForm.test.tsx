@@ -113,7 +113,7 @@ describe("ImportPropertiesForm", () => {
     const onChangeStrokePreview = vi.fn();
     render(<ImportPropertiesForm {...baseProps} onChangeStrokePreview={onChangeStrokePreview} />);
 
-    fireEvent.change(screen.getByRole("slider", { name: "Stroke width" }), { target: { value: "1.2" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Stroke width value" }), { target: { value: "1.2" } });
     expect(onChangeStrokePreview).toHaveBeenCalledWith({ strokeWidthMM: 1.2 });
 
     fireEvent.click(screen.getByRole("switch", { name: "Hairline preview" }));

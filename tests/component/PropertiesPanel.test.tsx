@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useCanvasStore } from "@renderer/store/canvasStore";
 import { useMachineStore } from "@renderer/store/machineStore";
 import { PropertiesPanel } from "@renderer/components/PropertiesPanel";
+import { widthToSlider } from "@renderer/features/properties-panel/components/StrokeWidthSection";
 import {
   createSvgImport,
   createSvgPath,
@@ -1145,31 +1146,33 @@ describe("PropertiesPanel — stroke width", () => {
     const imp = createSvgImport({ name: "sw-default" });
     useCanvasStore.setState({ imports: [imp], selectedImportId: imp.id });
     render(<PropertiesPanel />);
-    expect(getStrokeSlider().value).toBe("0.5");
+    expect(getStrokeSlider()).toHaveAttribute("aria-valuetext", "0.5 mm");
+    expect(getStrokeNumberInput().value).toBe("0.5");
   });
 
   it("slider reflects a custom strokeWidthMM", () => {
     const imp = createSvgImport({ name: "sw-custom", strokeWidthMM: 2.5 });
     useCanvasStore.setState({ imports: [imp], selectedImportId: imp.id });
     render(<PropertiesPanel />);
-    expect(getStrokeSlider().value).toBe("2.5");
+    expect(getStrokeSlider()).toHaveAttribute("aria-valuetext", "2.5 mm");
+    expect(getStrokeNumberInput().value).toBe("2.5");
   });
 
-  it("slider has min=0, max=10, step=0.1", () => {
+  it("number input allows 0.01 to 100 mm in 0.01 steps", () => {
     const imp = createSvgImport({ name: "sw-attrs" });
     useCanvasStore.setState({ imports: [imp], selectedImportId: imp.id });
     render(<PropertiesPanel />);
-    const slider = getStrokeSlider();
-    expect(slider.min).toBe("0");
-    expect(slider.max).toBe("10");
-    expect(slider.step).toBe("0.1");
+    const input = getStrokeNumberInput();
+    expect(input.min).toBe("0.01");
+    expect(input.max).toBe("100");
+    expect(input.step).toBe("0.01");
   });
 
   it("slider change updates strokeWidthMM on the import", () => {
     const imp = createSvgImport({ name: "sw-change" });
     useCanvasStore.setState({ imports: [imp], selectedImportId: imp.id });
     render(<PropertiesPanel />);
-    fireEvent.change(getStrokeSlider(), { target: { value: "1.5" } });
+    fireEvent.change(getStrokeSlider(), { target: { value: String(widthToSlider(1.5)) } });
     expect(useCanvasStore.getState().imports[0].strokeWidthMM).toBe(1.5);
   });
 
@@ -1209,7 +1212,7 @@ describe("PropertiesPanel — stroke width", () => {
     });
     render(<PropertiesPanel />);
 
-    fireEvent.change(getStrokeSlider(), { target: { value: "2" } });
+    fireEvent.change(getStrokeNumberInput(), { target: { value: "2" } });
 
     const state = useCanvasStore.getState();
     const getImp = (id: string) => state.imports.find((i) => i.id === id)!;
@@ -1232,7 +1235,7 @@ describe("PropertiesPanel — stroke width", () => {
     });
     render(<PropertiesPanel />);
 
-    fireEvent.change(getStrokeSlider(), { target: { value: "3" } });
+    fireEvent.change(getStrokeNumberInput(), { target: { value: "3" } });
 
     const state = useCanvasStore.getState();
     const getImp = (id: string) => state.imports.find((i) => i.id === id)!;

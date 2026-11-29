@@ -1,4 +1,31 @@
 import { useId } from "react";
+import { MAX_STROKE_WIDTH_MM, MIN_STROKE_WIDTH_MM } from "../../../../../types";
+
+/** The slider's range, in mm. Typed widths may go beyond it, to the MIN/MAX limits. */
+export const SLIDER_MIN_MM = 0.05;
+export const SLIDER_MAX_MM = 20;
+const SLIDER_STEPS = 1000;
+
+/**
+ * Slider position for a width. The scale is logarithmic, so fine pens get as
+ * much travel as broad markers: each tenfold step in width is the same distance.
+ */
+export function widthToSlider(widthMM: number): number {
+  const clamped = Math.max(SLIDER_MIN_MM, Math.min(SLIDER_MAX_MM, widthMM));
+  return Math.round((Math.log(clamped / SLIDER_MIN_MM) / Math.log(SLIDER_MAX_MM / SLIDER_MIN_MM)) * SLIDER_STEPS);
+}
+
+/** Width for a slider position, rounded to a precision that suits its size. */
+export function sliderToWidth(position: number): number {
+  const raw = SLIDER_MIN_MM * Math.pow(SLIDER_MAX_MM / SLIDER_MIN_MM, position / SLIDER_STEPS);
+  const step = raw < 1 ? 0.01 : raw < 10 ? 0.1 : 0.5;
+  return Number((Math.round(raw / step) * step).toFixed(2));
+}
+
+/** A typed width, or null when it is outside the widths that can be set. */
+function validWidth(value: number): number | null {
+  return Number.isFinite(value) && value >= MIN_STROKE_WIDTH_MM && value <= MAX_STROKE_WIDTH_MM ? value : null;
+}
 
 interface StrokeWidthSectionProps {
   strokeWidthMM: number | undefined;
@@ -17,6 +44,7 @@ export function StrokeWidthSection({
   onChangeHairline,
 }: StrokeWidthSectionProps) {
   const value = strokeWidthMM ?? defaultStrokeWidthMM;
+  const displayValue = Math.round(value * 1000) / 1000;
   const hairlineLabelId = useId();
 
   return (
@@ -30,27 +58,29 @@ export function StrokeWidthSection({
         <input
           type="range"
           aria-label="Stroke width"
+          aria-valuetext={`${displayValue} mm`}
           min={0}
-          max={10}
-          step={0.1}
-          value={value}
+          max={SLIDER_STEPS}
+          step={1}
+          value={widthToSlider(value)}
           disabled={hairline}
-          onChange={(e) => onChangeStrokeWidth(Math.max(0, +e.target.value))}
+          onChange={(e) => onChangeStrokeWidth(sliderToWidth(+e.target.value))}
           className="min-w-0 flex-1 accent-accent disabled:cursor-not-allowed"
         />
+        {/* Out-of-range entries (such as the 0 on the way to typing 0.05)
+            are ignored rather than clamped, so they never rewrite the field
+            mid-edit. */}
         <input
           type="number"
           aria-label="Stroke width value"
-          min={0}
-          max={10}
-          step={0.1}
-          value={Math.round(value * 1000) / 1000}
+          min={MIN_STROKE_WIDTH_MM}
+          max={MAX_STROKE_WIDTH_MM}
+          step={0.01}
+          value={displayValue}
           disabled={hairline}
           onChange={(e) => {
-            const next = e.target.valueAsNumber;
-            if (Number.isFinite(next) && next >= 0) {
-              onChangeStrokeWidth(Math.max(0, next));
-            }
+            const next = validWidth(e.target.valueAsNumber);
+            if (next !== null) onChangeStrokeWidth(next);
           }}
           className="w-14 shrink-0 bg-app border border-border-ui rounded px-1.5 py-1 text-xs text-content focus:border-accent outline-none disabled:cursor-not-allowed"
         />

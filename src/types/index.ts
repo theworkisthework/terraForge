@@ -346,6 +346,10 @@ export const DEFAULT_HATCH_SPACING_MM = 2;
 export const DEFAULT_HATCH_ANGLE_DEG = 45;
 /** Default stroke width in mm — used on import and as the UI default. */
 export const DEFAULT_STROKE_WIDTH_MM = 0.5;
+/** Narrowest stroke width that can be set, in mm — finer than any real pen, but never zero. */
+export const MIN_STROKE_WIDTH_MM = 0.01;
+/** Widest stroke width that can be set, in mm — room for large markers and brushes. */
+export const MAX_STROKE_WIDTH_MM = 100;
 
 /**
  * Ceiling on the path data a renderer may return.
