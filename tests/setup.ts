@@ -202,6 +202,18 @@ if (typeof window !== "undefined") {
       render: vi.fn().mockResolvedValue({ status: "ok", output: "" }),
       openFolder: vi.fn().mockResolvedValue(undefined),
     },
+    scheduler: {
+      schedule: vi.fn().mockImplementation(async (request) => ({
+        ...request,
+        id: "scheduled-1",
+        state: "waiting",
+      })),
+      cancel: vi.fn().mockResolvedValue(undefined),
+      get: vi.fn().mockResolvedValue(null),
+      resolveOverdue: vi.fn().mockResolvedValue(undefined),
+      onUpdate: vi.fn().mockReturnValue(() => {}),
+      onStarted: vi.fn().mockReturnValue(() => {}),
+    },
     edit: {
       onMenuCopy: vi.fn().mockReturnValue(() => {}),
       onMenuCut: vi.fn().mockReturnValue(() => {}),

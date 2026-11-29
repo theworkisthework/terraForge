@@ -15,6 +15,7 @@ import { AppCrashScreen } from "./components/AppCrashScreen";
 import { useMachineStore } from "./store/machineStore";
 import { useResizablePanel } from "./hooks/useResizablePanel";
 import { useAppBootstrap } from "./hooks/useAppBootstrap";
+import { ScheduledJobHost } from "./features/scheduling/ScheduledJobHost";
 import { sendJobControl } from "./features/machine/utils/jobControl";
 import { RULER_W } from "./features/canvas";
 import type { OriginType } from "../../types";
@@ -109,6 +110,8 @@ function AppShell() {
       <PanelBoundary name="toolbar" shape="row" className="px-4 py-2 bg-panel border-b border-border-ui shrink-0">
         <Toolbar showJog={showJog} onToggleJog={() => setShowJog((v) => !v)} />
       </PanelBoundary>
+
+      <ScheduledJobHost />
 
       {showCollapsedAbortConfirm && (
         <ConfirmDialog

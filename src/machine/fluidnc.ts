@@ -344,6 +344,37 @@ export class FluidNCClient extends EventEmitter {
   }
 
   /**
+   * Asks for a status report and resolves with the next one to arrive.
+   * Rejects when none comes within `timeoutMs`.
+   *
+   * "?" is a realtime byte. Over the WebSocket, FluidNC 4.0 and 4.1 both
+   * answer it there with a report. Over HTTP only 4.1 puts the report in the
+   * reply (4.0.x answers with its help text), so HTTP is the fallback for
+   * when the WebSocket is not open.
+   */
+  async requestStatus(timeoutMs = 3000): Promise<MachineStatus> {
+    const next = new Promise<MachineStatus>((resolve, reject) => {
+      const onStatus = (status: MachineStatus) => {
+        clearTimeout(timer);
+        resolve(status);
+      };
+      const timer = setTimeout(() => {
+        this.off("status", onStatus);
+        reject(new Error("The machine did not answer a status request"));
+      }, timeoutMs);
+      this.once("status", onStatus);
+    });
+    try {
+      const ws = this.ws;
+      if (ws?.readyState === WebSocket.OPEN) ws.send("?");
+      else await this.sendCommand("?");
+    } catch {
+      // No way to ask: the wait below times out unless a report comes anyway.
+    }
+    return next;
+  }
+
+  /**
    * Sends a realtime command byte: raw over the WebSocket when it is open,
    * otherwise through the HTTP command endpoint (which may work, depending on
    * the firmware version). Rejects when neither delivers it, so a Pause or an

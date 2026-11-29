@@ -5,7 +5,7 @@ import {
   encodeRemotePath,
   JobInProgressError,
 } from "../../src/machine/fluidnc";
-import { LISTING_PAUSED_DURING_JOB } from "../../src/types";
+import { LISTING_PAUSED_DURING_JOB, type MachineStatus } from "../../src/types";
 
 // ── Mock WebSocket from "ws" ──────────────────────────────────────────────────
 // vi.hoisted creates a value accessible in vi.mock factories (they're both
@@ -816,6 +816,41 @@ describe("FluidNCClient", () => {
   const openWs = (sendError?: Error) => ({
     readyState: 1 /* OPEN */,
     send: vi.fn((_data: string, cb?: (err?: Error) => void) => cb?.(sendError)),
+  });
+
+  describe("requestStatus", () => {
+    const idle = { state: "Idle" } as MachineStatus;
+
+    it("sends '?' over an open WebSocket and resolves with the report that follows", async () => {
+      const mockWs = { readyState: 1, send: vi.fn() };
+      (client as any).ws = mockWs;
+      const pending = client.requestStatus();
+      expect(mockWs.send).toHaveBeenCalledWith("?");
+      expect(mockFetch).not.toHaveBeenCalled();
+      client.emit("status", idle);
+      await expect(pending).resolves.toBe(idle);
+      expect(client.listenerCount("status")).toBe(0);
+      (client as any).ws = null;
+    });
+
+    it("falls back to HTTP, which carries the report on 4.1", async () => {
+      mockFetch.mockResolvedValueOnce(mockResponse("<Idle|MPos:0.000,0.000,0.000>\nok"));
+      await expect(client.requestStatus()).resolves.toMatchObject({ state: "Idle" });
+    });
+
+    it("rejects when no report arrives in time, as from 4.0 over HTTP", async () => {
+      vi.useFakeTimers();
+      try {
+        mockFetch.mockResolvedValueOnce(mockResponse("[HLP:$$ $+ $# $S $L $G $I $N $x=val $Nx=line $J=line $SLP $C $X $H $F $E=err ~ ! ? ctrl-x]\nok"));
+        const pending = client.requestStatus(3000);
+        const assertion = expect(pending).rejects.toThrow("did not answer a status request");
+        await vi.advanceTimersByTimeAsync(3000);
+        await assertion;
+        expect(client.listenerCount("status")).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("pauseJob sends '!' directly via WebSocket when WS is open", async () => {

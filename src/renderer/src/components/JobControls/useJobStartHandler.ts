@@ -5,52 +5,138 @@ import { selectJobControlsCanvasState } from "../../store/canvasSelectors";
 import { parseGcode, type GcodeToolpath } from "../../utils/gcodeParser";
 import { useShallow } from "zustand/react/shallow";
 
+export interface JobFile {
+  path: string;
+  source: string;
+  name: string;
+}
+
+/** A job ready to run: its file is on the machine and its preview loaded. */
+interface PreparedJob {
+  remotePath: string;
+  filesystem: "sd" | "fs";
+  /** Where the canvas preview came from: the local path for an uploaded file. */
+  previewPath: string;
+}
+
+type UpsertTask = ReturnType<typeof useTaskStore.getState>["upsertTask"];
+
 /**
- * Returns an async callback that starts the selected job.
+ * Returns callbacks that start the selected job now, or schedule it to start
+ * at a later time.
  *
- * Handles two scenarios:
- * 1. Local file — uploads to SD card first, then runs.
- * 2. SD/internal file — loads toolpath preview if needed, then runs.
+ * Either way the job is prepared first:
+ * 1. Local file — uploaded to the SD card.
+ * 2. SD/internal file — its toolpath preview loaded if needed.
+ * Scheduling prepares at once rather than when the start time comes, so a
+ * failed upload is seen while someone is still at the machine.
  */
 export function useJobStartHandler() {
   const upsertTask = useTaskStore((s) => s.upsertTask);
-  const {
-    gcodeSource,
-    gcodeToolpath,
-    setGcodeToolpath,
-    setGcodeSource,
-    selectToolpath,
-    setGcodePreviewLoading,
-  } = useCanvasStore(useShallow(selectJobControlsCanvasState));
+  const canvas = useCanvasStore(useShallow(selectJobControlsCanvasState));
 
-  const startJob = async (effectiveJobFile: {
-    path: string;
-    source: string;
-    name: string;
-  }) => {
-    const ctx: CanvasCtx = {
-      gcodeSource,
-      gcodeToolpath,
-      setGcodeToolpath,
-      setGcodeSource,
-      selectToolpath,
-      setGcodePreviewLoading,
-    };
+  const ctx = (): CanvasCtx => ({
+    gcodeSource: canvas.gcodeSource,
+    gcodeToolpath: canvas.gcodeToolpath,
+    setGcodeToolpath: canvas.setGcodeToolpath,
+    setGcodeSource: canvas.setGcodeSource,
+    selectToolpath: canvas.selectToolpath,
+    setGcodePreviewLoading: canvas.setGcodePreviewLoading,
+  });
+
+  const startJob = async (effectiveJobFile: JobFile) => {
     if (effectiveJobFile.source === "local") {
-      await startLocalFile(effectiveJobFile, ctx, upsertTask);
+      await startLocalFile(effectiveJobFile, ctx(), upsertTask);
     } else {
-      await startRemoteFile(effectiveJobFile, ctx, upsertTask);
+      await startRemoteFile(effectiveJobFile, ctx(), upsertTask);
     }
   };
 
-  return startJob;
+  /** Resolves true once the job is scheduled. */
+  const scheduleJob = async (file: JobFile, startAt: number): Promise<boolean> => {
+    const prepared =
+      file.source === "local"
+        ? await uploadLocalFile(file, ctx(), upsertTask)
+        : await prepareRemoteFile(file, ctx(), upsertTask);
+    if (!prepared) return false;
+    try {
+      await window.terraForge.scheduler.schedule({
+        name: file.name,
+        remotePath: prepared.remotePath,
+        filesystem: prepared.filesystem,
+        startAt,
+        previewPath: prepared.previewPath,
+      });
+      return true;
+    } catch (err) {
+      upsertTask({
+        id: uuid(),
+        type: "job-start",
+        label: `Could not schedule ${file.name}`,
+        progress: null,
+        status: "error",
+        error: String(err),
+      });
+      return false;
+    }
+  };
+
+  return { startJob, scheduleJob };
 }
 
-async function startLocalFile(
+/**
+ * Loads the toolpath of a file on the machine into the canvas, so plot
+ * progress and the ETA work once it runs. Best-effort: a job still runs
+ * without them, so a failure is shown but not thrown.
+ */
+export async function loadRemotePreview(
+  file: { path: string; name: string; source: "fs" | "sd" },
+  ctx: Pick<CanvasCtx, "setGcodeToolpath" | "setGcodeSource" | "selectToolpath" | "setGcodePreviewLoading">,
+  upsertTask: UpsertTask,
+): Promise<void> {
+  const previewTaskId = uuid();
+  upsertTask({
+    id: previewTaskId,
+    type: "gcode-preview",
+    label: `Loading preview for ${file.name}…`,
+    progress: null,
+    status: "running",
+  });
+  ctx.setGcodePreviewLoading(true);
+  try {
+    const text = await window.terraForge.fluidnc.fetchFileText(
+      file.path,
+      file.source === "sd" ? "sdcard" : "internal",
+    );
+    ctx.setGcodeToolpath(parseGcode(text));
+    ctx.setGcodeSource({ path: file.path, name: file.name, source: file.source });
+    ctx.selectToolpath(true);
+    upsertTask({
+      id: previewTaskId,
+      type: "gcode-preview",
+      label: `Preview loaded`,
+      progress: 100,
+      status: "completed",
+    });
+  } catch {
+    upsertTask({
+      id: previewTaskId,
+      type: "gcode-preview",
+      label: `Preview load failed`,
+      progress: null,
+      status: "error",
+    });
+  } finally {
+    ctx.setGcodePreviewLoading(false);
+  }
+}
+
+/** Loads the preview and uploads a local file. Null when the upload did not finish. */
+async function uploadLocalFile(
   file: { name: string; path: string },
   ctx: CanvasCtx,
-  upsertTask: ReturnType<typeof useTaskStore.getState>["upsertTask"],
-) {
+  upsertTask: UpsertTask,
+): Promise<PreparedJob | null> {
   const { name, path: localPath } = file;
   const remotePath = "/" + name;
   const taskId = uuid();
@@ -92,11 +178,35 @@ async function startLocalFile(
         error: String(err),
       });
     }
-    return;
+    return null;
   }
+  return { remotePath, filesystem: "sd", previewPath: localPath };
+}
+
+/** Loads the preview of a file already on the machine, if it is not on the canvas. */
+async function prepareRemoteFile(
+  file: JobFile,
+  ctx: CanvasCtx,
+  upsertTask: UpsertTask,
+): Promise<PreparedJob> {
+  const source = file.source as "fs" | "sd";
+  if (ctx.gcodeSource?.path !== file.path || !ctx.gcodeToolpath) {
+    await loadRemotePreview({ path: file.path, name: file.name, source }, ctx, upsertTask);
+  }
+  return { remotePath: file.path, filesystem: source, previewPath: file.path };
+}
+
+async function startLocalFile(
+  file: { name: string; path: string },
+  ctx: CanvasCtx,
+  upsertTask: UpsertTask,
+) {
+  const prepared = await uploadLocalFile(file, ctx, upsertTask);
+  if (!prepared) return;
+  const { name } = file;
 
   try {
-    await window.terraForge.fluidnc.runFile(remotePath, "sd");
+    await window.terraForge.fluidnc.runFile(prepared.remotePath, "sd");
     upsertTask({
       id: uuid(),
       type: "job-start",
@@ -128,9 +238,9 @@ interface CanvasCtx {
 }
 
 async function startRemoteFile(
-  file: { path: string; name: string; source: string },
+  file: JobFile,
   ctx: CanvasCtx,
-  upsertTask: ReturnType<typeof useTaskStore.getState>["upsertTask"],
+  upsertTask: UpsertTask,
 ) {
   const jobTaskId = uuid();
   upsertTask({
@@ -141,49 +251,7 @@ async function startRemoteFile(
     status: "running",
   });
   try {
-    // Load toolpath before running so plot-progress tracing works from the start
-    if (ctx.gcodeSource?.path !== file.path || !ctx.gcodeToolpath) {
-      const previewTaskId = uuid();
-      upsertTask({
-        id: previewTaskId,
-        type: "gcode-preview",
-        label: `Loading preview for ${file.name}…`,
-        progress: null,
-        status: "running",
-      });
-      ctx.setGcodePreviewLoading(true);
-      try {
-        const text = await window.terraForge.fluidnc.fetchFileText(
-          file.path,
-          file.source === "sd" ? "sdcard" : "internal",
-        );
-        const toolpath = parseGcode(text);
-        ctx.setGcodeToolpath(toolpath);
-        ctx.setGcodeSource({
-          path: file.path,
-          name: file.name,
-          source: file.source as "fs" | "sd",
-        });
-        ctx.selectToolpath(true);
-        upsertTask({
-          id: previewTaskId,
-          type: "gcode-preview",
-          label: `Preview loaded`,
-          progress: 100,
-          status: "completed",
-        });
-      } catch {
-        upsertTask({
-          id: previewTaskId,
-          type: "gcode-preview",
-          label: `Preview load failed`,
-          progress: null,
-          status: "error",
-        });
-      } finally {
-        ctx.setGcodePreviewLoading(false);
-      }
-    }
+    await prepareRemoteFile(file, ctx, upsertTask);
     // Brief pause so the user can read the preview toast before the job begins
     await new Promise((r) => setTimeout(r, 1000));
     await window.terraForge.fluidnc.runFile(

@@ -9,6 +9,7 @@ import type {
   RendererPluginScan,
   RendererPluginExampleInstall,
   PluginRenderResult,
+  ScheduledJob,
 } from "../types";
 
 // ─── Utility: create a typed IPC invoker ─────────────────────────────────────
@@ -230,6 +231,25 @@ const rendererPlugins: TerraForgeAPI["rendererPlugins"] = {
   openFolder: () => invoke<void>("rendererPlugins:openFolder"),
 };
 
+// ─── Scheduler API ───────────────────────────────────────────────────────────
+
+const scheduler: TerraForgeAPI["scheduler"] = {
+  schedule: (request) => invoke<ScheduledJob>("scheduler:schedule", request),
+  cancel: () => invoke<void>("scheduler:cancel"),
+  get: () => invoke<ScheduledJob | null>("scheduler:get"),
+  resolveOverdue: (start) => invoke<void>("scheduler:resolveOverdue", start),
+  onUpdate: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, job: ScheduledJob | null) => cb(job);
+    ipcRenderer.on("scheduler:update", listener);
+    return () => ipcRenderer.off("scheduler:update", listener);
+  },
+  onStarted: (cb) => {
+    const listener = (_event: Electron.IpcRendererEvent, job: ScheduledJob) => cb(job);
+    ipcRenderer.on("scheduler:started", listener);
+    return () => ipcRenderer.off("scheduler:started", listener);
+  },
+};
+
 // ─── Expose to renderer ───────────────────────────────────────────────────────
 
 const api: TerraForgeAPI = {
@@ -241,5 +261,6 @@ const api: TerraForgeAPI = {
   app: appApi,
   edit: editApi,
   rendererPlugins,
+  scheduler,
 };
 contextBridge.exposeInMainWorld("terraForge", api);

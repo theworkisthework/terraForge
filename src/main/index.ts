@@ -17,6 +17,7 @@ import {
   registerFluidncIpcHandlers,
   registerFsIpcHandlers,
   registerRendererPluginIpcHandlers,
+  registerSchedulerIpcHandlers,
 } from "./ipc";
 import { FluidNCClient } from "../machine/fluidnc";
 import { SerialClient } from "../machine/serial";
@@ -26,6 +27,7 @@ import { RendererPluginRegistry } from "./plugins/pluginRegistry";
 import { PluginHostManager } from "./plugins/pluginHostManager";
 import { registerPluginScheme } from "./plugins/pluginSandbox";
 import { createPathGrants } from "./security/pathGrants";
+import type { MachineStatus } from "../types";
 
 // First, so that a failure in anything below is reported.
 registerUnexpectedErrorHandlers({
@@ -146,6 +148,34 @@ registerFsIpcHandlers({
   getMainWindow,
   saveConfigs: persistence.saveConfigs,
   pathGrants,
+});
+
+// ─── IPC Handlers — Scheduled job start ───────────────────────────────────────
+
+// The last status report from either transport, so a scheduled start can
+// check the machine is idle and still answering.
+let lastStatus: { status: MachineStatus; at: number } | null = null;
+const recordStatus = (status: MachineStatus) => {
+  lastStatus = { status, at: Date.now() };
+};
+fluidnc.on("status", recordStatus);
+serial.on("status", recordStatus);
+
+registerSchedulerIpcHandlers({
+  getConnectionType: () => connectionState.type,
+  getLastStatus: () => lastStatus,
+  // USB polls "?" every 500 ms already, and a "?" line gets no "ok" there,
+  // so asking would only hold the serial queue until it timed out. Over
+  // Wi-Fi the report it waits for also lands in lastStatus.
+  requestStatus: async () => {
+    if (connectionState.type === "wifi") await fluidnc.requestStatus();
+  },
+  runFile: (remotePath, filesystem) =>
+    connectionState.type === "serial"
+      ? serial.runFile(remotePath, filesystem)
+      : fluidnc.runFile(remotePath, filesystem),
+  safeSend,
+  taskManager,
 });
 
 // ─── IPC Handlers — Tasks ─────────────────────────────────────────────────────
