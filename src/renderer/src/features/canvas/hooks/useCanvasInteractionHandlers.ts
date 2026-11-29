@@ -1,5 +1,7 @@
 import { useCallback, type MutableRefObject } from "react";
-import { ZOOM_STEP, ROTATE_CURSOR } from "../constants";
+import { useGestureCursor } from "./useGestureCursor";
+import { useThemeStore } from "../../../store/themeStore";
+import { ZOOM_STEP, rotateCursor } from "../constants";
 
 interface UseCanvasInteractionHandlersOptions {
   startPan: (clientX: number, clientY: number) => void;
@@ -9,6 +11,7 @@ interface UseCanvasInteractionHandlersOptions {
   spaceDown: boolean;
   isPanning: boolean;
   rotating: unknown;
+  groupRotating: unknown;
 }
 
 export function useCanvasInteractionHandlers({
@@ -19,7 +22,9 @@ export function useCanvasInteractionHandlers({
   spaceDown,
   isPanning,
   rotating,
+  groupRotating,
 }: UseCanvasInteractionHandlersOptions) {
+  const theme = useThemeStore((s) => s.theme);
   const onContainerMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const isPanButton = e.button === 1 || e.button === 2;
@@ -60,15 +65,11 @@ export function useCanvasInteractionHandlers({
     [fitToView],
   );
 
-  const cursor = spaceDown
-    ? isPanning
-      ? "grabbing"
-      : "grab"
-    : isPanning
-      ? "grabbing"
-      : rotating
-        ? ROTATE_CURSOR
-        : undefined;
+  // A pan or rotate holds its cursor over the whole window until the mouse
+  // is released; otherwise space shows the pan hand on the canvas.
+  const gestureCursor = isPanning ? "grabbing" : rotating || groupRotating ? rotateCursor(theme) : undefined;
+  useGestureCursor(gestureCursor);
+  const cursor = gestureCursor ?? (spaceDown ? "grab" : undefined);
 
   return {
     onContainerMouseDown,

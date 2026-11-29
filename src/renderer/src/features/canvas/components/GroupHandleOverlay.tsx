@@ -1,5 +1,6 @@
 import { type SvgImport } from "../../../../../types";
-import { HANDLE_SCREEN_R, ROTATE_CURSOR } from "../constants";
+import { useThemeStore } from "../../../store/themeStore";
+import { HANDLE_SCREEN_R, rotateCursor } from "../constants";
 import type { HandlePos } from "../types";
 import { rotatedExtents } from "../utils/handleGeometry";
 import { DeleteActionBadge } from "./DeleteActionBadge";
@@ -71,6 +72,7 @@ function FrameHandles({
   onRotateMouseDown: (e: React.MouseEvent<SVGCircleElement>) => void;
   onDelete: () => void;
 }) {
+  const theme = useThemeStore((s) => s.theme);
   const { x0, x1, y0, y1, cx, cy, w, h } = frame;
   const rotHy = y0 - ROTATE_STEM_PX;
   const handles: [HandlePos, number, number][] = [
@@ -113,7 +115,7 @@ function FrameHandles({
         fill="var(--tf-accent)"
         stroke="white"
         strokeWidth={1.5}
-        style={{ cursor: ROTATE_CURSOR, pointerEvents: "all" }}
+        style={{ cursor: rotateCursor(theme), pointerEvents: "all" }}
         onMouseDown={onRotateMouseDown}
       />
       {handles.map(([id, sx, sy]) => (

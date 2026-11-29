@@ -26,14 +26,26 @@ export const HANDLE_SCREEN_R = 5; // handle circle radius in screen pixels
 export const DEL_OFFSET_PX = 12; // delete button offset from top-right corner (screen px)
 export const DEL_HALF_PX = 8; // delete button half-size (screen px, so 16×16 total)
 
-// Lucide rotate-cw cursor shown on the rotation handle and while rotating.
-// White stroke, 24×24, encoded as an SVG data URL.
-// Hotspot centred at (12, 12); fallback to ew-resize for browsers that don't support custom cursors.
-export const ROTATE_CURSOR =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E" +
-  "%3Cpath d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/%3E" +
-  "%3Cpath d='M21 3v5h-5'/%3E" +
-  '%3C/svg%3E") 12 12, ew-resize';
+// Lucide rotate-cw cursor shown on the rotation handle and while rotating,
+// 24×24 with its hotspot at the centre; ew-resize where custom cursors fail.
+// The arrow takes the theme's text colour over a thin halo of the opposite
+// one, so it reads on the canvas and on the accent-coloured handle alike.
+const ROTATE_CURSOR_COLOURS = {
+  dark: { stroke: "#e0e0e0", halo: "#1a1e2e" },
+  light: { stroke: "#1a1e2e", halo: "#ffffff" },
+} as const;
+
+/** The rotate cursor for the given theme, as a CSS cursor value. */
+export function rotateCursor(theme: "dark" | "light"): string {
+  const { stroke, halo } = ROTATE_CURSOR_COLOURS[theme];
+  const paths = "<path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/>";
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'>" +
+    `<g stroke='${halo}' stroke-width='4'>${paths}</g>` +
+    `<g stroke='${stroke}' stroke-width='2'>${paths}</g>` +
+    "</svg>";
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, ew-resize`;
+}
 
 // LOD (level-of-detail) threshold for toolpath rendering
 export const LOD_PX = 0.4; // minimum segment screen-length (CSS px) below which a segment is skipped
