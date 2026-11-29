@@ -242,3 +242,31 @@ describe("drawToolpathLayer line width", () => {
     expect(widths({ penWidthMM: 3 })[1]).toBe(0.5 / 4);
   });
 });
+
+describe("drawToolpathLayer stroke shape", () => {
+  it("draws cuts with round ends and corners, like the pen's tip", () => {
+    const ctx = makeMockCtx() as MockCtx & { lineCap?: string; lineJoin?: string };
+    const seen: [string | undefined, string | undefined][] = [];
+    ctx.stroke.mockImplementation(() => seen.push([ctx.lineCap, ctx.lineJoin]));
+    drawToolpathLayer({
+      ctx: ctx as unknown as CanvasRenderingContext2D,
+      gcodeToolpath: { cutPaths: [new Float32Array([0, 0, 10, 0, 0, 1])], rapidPaths: new Float32Array(0) } as unknown as GcodeToolpath,
+      toolpathSelected: false,
+      toolpathOpacity: 1,
+      penWidthMM: 10,
+      plotProgressCuts: null,
+      plotProgressRapids: null,
+      ppCutsCache: { text: "", path: null },
+      ppRapidsCache: { text: "", path: null },
+      transform: { a: 1, d: 1, e: 0, f: 0, sx: 1 },
+      physW: 100,
+      physH: 100,
+      vpZoom: 1,
+      bedXMin: 0,
+      bedXMax: 100,
+      bedYMin: 0,
+      bedYMax: 100,
+    });
+    expect(seen).toEqual([["round", "round"]]);
+  });
+});

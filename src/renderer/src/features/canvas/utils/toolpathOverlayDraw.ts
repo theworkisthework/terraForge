@@ -277,6 +277,10 @@ export function drawImportsLayer({
     ctx.save();
     const { impSX, impSY } = applyImportTransform(ctx, imp, [vpA, vpE, vpF], isBottom, canvasH);
     ctx.setLineDash([]);
+    // A pen's tip is round: square ends and mitred corners would draw spikes
+    // and corners the plot won't have, which show at broad widths.
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
     const { outlineColor, hatchColor } = importColors(isImpSelected, groupColorMap.get(imp.id), page);
 
@@ -563,6 +567,10 @@ export function drawToolpathLayer({
   ctx.clip();
 
   ctx.globalAlpha = Math.max(0.1, Math.min(1, toolpathOpacity));
+  // Round, like the pen's tip — mitred corners spike out far past the line
+  // at broad pen widths.
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
 
   const pxPerMm = Math.abs(sx * vpZoom);
   const lodMm = LOD_PX / pxPerMm;
