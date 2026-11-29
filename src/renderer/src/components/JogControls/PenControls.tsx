@@ -1,7 +1,9 @@
-import { CircleSlash2, Pen, PenLine, ArrowDown, ArrowUp } from "lucide-react";
+import { Pen, PenLine, ArrowDown, ArrowUp } from "lucide-react";
 import { isSolenoidPenType, type PenType } from "../../../../types";
 import { Tooltip } from "../Tooltip";
 import { Button } from "../ui";
+import { ZeroZSplitButton } from "./ZeroZSplitButton";
+import type { ZeroZMode } from "../../features/machine/utils/puckZero";
 
 interface PenControlsProps {
   connected: boolean;
@@ -12,10 +14,15 @@ interface PenControlsProps {
   onZeroZ: () => Promise<void>;
   /** Grey out Zero Z while leaving pen up/down usable. */
   zeroZDisabled?: boolean;
+  /** Where Zero Z zeroes: paper (Z0) or a puck of known height. */
+  zeroZMode?: ZeroZMode;
+  /** Usable puck height, or undefined when none is set. */
+  puckHeightMM?: number;
+  onZeroZModeChange?: (mode: ZeroZMode) => void;
 }
 
 /**
- * Pen up / pen down / zero-Z button row.
+ * Pen up / pen down / zero-Z (split button) row.
  * For solenoid pens it sends the configured M-code; for servo/stepper it jogs Z.
  */
 export function PenControls({
@@ -26,6 +33,9 @@ export function PenControls({
   onMovePen,
   onZeroZ,
   zeroZDisabled = false,
+  zeroZMode = "paper",
+  puckHeightMM,
+  onZeroZModeChange = () => {},
 }: PenControlsProps) {
   const penDownTitle = isSolenoidPenType(penType)
     ? penDown
@@ -65,23 +75,16 @@ export function PenControls({
           <ArrowUp size={11} />
         </Button>
       </Tooltip>
-      <Tooltip
-        text={
-          isSolenoidPenType(penType)
-            ? "Zeroing Z disabled for solenoid."
-            : "Zero Z axis (set current Z position as Z0)"
+      <ZeroZSplitButton
+        mode={zeroZMode}
+        puckHeightMM={puckHeightMM}
+        disabled={!connected || zeroZDisabled || isSolenoidPenType(penType)}
+        disabledReason={
+          isSolenoidPenType(penType) ? "Zeroing Z disabled for solenoid." : undefined
         }
-      >
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label="Zero Z"
-          onClick={onZeroZ}
-          disabled={!connected || zeroZDisabled || isSolenoidPenType(penType)}
-        >
-          <CircleSlash2 size={14} />
-        </Button>
-      </Tooltip>
+        onZero={onZeroZ}
+        onModeChange={onZeroZModeChange}
+      />
     </div>
   );
 }

@@ -7,8 +7,10 @@ import {
   DEFAULT_APP_CONFIG,
   DEFAULT_MACHINE_CONFIGS,
   createPersistence,
+  normalizeMachineConfig,
   type CorruptFileReport,
 } from "../../../src/main/config/persistence";
+import { createMachineConfig } from "../../helpers/factories";
 
 describe("main config persistence", () => {
   let tempDir: string;
@@ -258,5 +260,19 @@ describe("main config persistence", () => {
       });
       expect(reports).toEqual([]);
     });
+  });
+});
+
+describe("normalizeMachineConfig puck height", () => {
+  it("keeps a positive puck height", () => {
+    const cfg = normalizeMachineConfig(createMachineConfig({ puckHeightMM: 3 }));
+    expect(cfg.puckHeightMM).toBe(3);
+  });
+
+  it("leaves out a zero, negative or missing puck height", () => {
+    for (const puckHeightMM of [0, -2, undefined]) {
+      const cfg = normalizeMachineConfig(createMachineConfig({ puckHeightMM }));
+      expect("puckHeightMM" in cfg).toBe(false);
+    }
   });
 });
