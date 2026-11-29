@@ -20,6 +20,7 @@ import {
 } from "./svgImportHelpers";
 import { getAccumulatedTransform, applyMatrixToPathD, computeImportPathBounds } from "../../../utils/svgTransform";
 import { generateHatchPaths } from "../../../utils/hatchFill";
+import { initialImportPosition } from "./importPlacement";
 import {
   type MachineConfig,
   type SvgImport,
@@ -118,16 +119,6 @@ function shapeToSvgPath(
   };
 }
 
-/** Where a new import lands: against the machine origin's corner. */
-function initialPosition(objW: number, objH: number, machine: MachineConfig | undefined) {
-  const origin = machine?.origin ?? "bottom-left";
-  const bedW = machine?.bedWidth ?? 220;
-  return {
-    x: origin === "bottom-right" || origin === "top-right" ? bedW - objW : 0,
-    y: origin === "top-left" || origin === "top-right" ? -objH : 0,
-  };
-}
-
 /** Filled shapes get hatching at the default spacing and angle. */
 function withDefaultHatching(paths: SvgPath[], scale: number): SvgPath[] {
   if (!(scale > 0)) return paths;
@@ -172,7 +163,7 @@ export function buildSvgImport(raw: string, name: string, machine: MachineConfig
   const bounds = computeImportPathBounds(pathDs);
   const effW = bounds ? bounds.maxX - bounds.minX : frame.svgWidth;
   const effH = bounds ? bounds.maxY - bounds.minY : frame.svgHeight;
-  const { x, y } = initialPosition(effW * frame.scale, effH * frame.scale, machine);
+  const { x, y } = initialImportPosition(effW * frame.scale, effH * frame.scale, machine);
 
   const imp: SvgImport = {
     id: uuid(),

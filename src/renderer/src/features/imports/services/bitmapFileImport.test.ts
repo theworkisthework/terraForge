@@ -63,6 +63,12 @@ describe("buildBitmapImport", () => {
     expect(imp.y).toBeCloseTo(-200 * imp.scale, 9);
   });
 
+  it("centres the image on a centre-origin bed", async () => {
+    const imp = await build("center");
+    expect(imp.x).toBeCloseTo((300 - 400 * imp.scale) / 2, 9);
+    expect(imp.y).toBeCloseTo(100 - 1.5 * 200 * imp.scale, 9);
+  });
+
   it("keeps the renderer's warnings", async () => {
     expect((await build("bottom-left", { warnings: ["capped"] })).bitmapRenderWarnings).toEqual(["capped"]);
   });
