@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pause, Play, X } from "lucide-react";
+import { Clock, Pause, Play, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { Button } from "../ui";
 import type { ButtonVariant } from "../ui";
@@ -13,6 +13,9 @@ import { sendJobControl } from "../../features/machine/utils/jobControl";
 import { useJobEta } from "./useJobEta";
 import { JobProgress } from "./JobProgress";
 import { JobFileIndicator } from "./JobFileIndicator";
+import { useScheduleStore } from "../../store/scheduleStore";
+import { ScheduleJobDialog } from "../../features/scheduling/ScheduleJobDialog";
+import { ScheduledJobPanel } from "../../features/scheduling/ScheduledJobPanel";
 
 const GCODE_EXTS = [
   ".gcode",
@@ -53,6 +56,8 @@ export function JobControls() {
         }
       : null);
   const [showAbortConfirm, setShowAbortConfirm] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
+  const scheduledJob = useScheduleStore((s) => s.scheduledJob);
   const displayState = useStableMachineState(status?.state);
 
   const jobFileValid =
@@ -78,7 +83,7 @@ export function JobControls() {
     plotProgressFrontierIndex,
   });
 
-  const startJob = useJobStartHandler();
+  const { startJob, scheduleJob } = useJobStartHandler();
 
   const btn = (
     label: string,
@@ -123,22 +128,32 @@ export function JobControls() {
         isActive={isActive}
       />
 
+      {/* A scheduled job takes the Start button's place until it starts or is cancelled. */}
+      {scheduledJob && <ScheduledJobPanel job={scheduledJob} />}
+
       {/* Start — only when idle */}
-      {!isActive &&
-        btn(
-          "Start job",
-          () => {
+      {!isActive && !scheduledJob && (
+        <StartJobRow
+          connected={connected}
+          file={jobFileValid ? effectiveJobFile : null}
+          disabled={gcodePreviewLoading}
+          onStart={() => {
             if (effectiveJobFile) startJob(effectiveJobFile);
-          },
-          "primary",
-          !jobFileValid || gcodePreviewLoading,
-          jobFileValid
-            ? effectiveJobFile!.source === "local"
-              ? `Upload ${effectiveJobFile!.name} to SD card then run`
-              : `Run ${effectiveJobFile!.name} on the machine`
-            : "Select a G-code file in the File Browser first",
-          <Play className="h-3.5 w-3.5" strokeWidth={2.25} />,
-        )}
+          }}
+          onSchedule={() => setShowSchedule(true)}
+        />
+      )}
+
+      {showSchedule && effectiveJobFile && (
+        <ScheduleJobDialog
+          fileName={effectiveJobFile.name}
+          onCancel={() => setShowSchedule(false)}
+          onSchedule={(startAt) => {
+            setShowSchedule(false);
+            void scheduleJob(effectiveJobFile, startAt);
+          }}
+        />
+      )}
 
       {/* Pause — only while running */}
       {isRunning &&
@@ -191,6 +206,53 @@ export function JobControls() {
       )}
 
       <div className="mt-auto" />
+    </div>
+  );
+}
+
+/** Start job, and beside it the button that schedules it for later instead. */
+function StartJobRow({
+  connected,
+  file,
+  disabled,
+  onStart,
+  onSchedule,
+}: {
+  connected: boolean;
+  /** The job file, or null when there is no valid G-code file to run. */
+  file: { name: string; source: string } | null;
+  disabled: boolean;
+  onStart: () => void;
+  onSchedule: () => void;
+}) {
+  const off = !connected || !file || disabled;
+  const noFile = "Select a G-code file in the File Browser first";
+  return (
+    <div className="flex gap-1.5">
+      <Button
+        variant="primary"
+        className="flex-1 min-w-0"
+        disabled={off}
+        title={
+          file
+            ? file.source === "local"
+              ? `Upload ${file.name} to SD card then run`
+              : `Run ${file.name} on the machine`
+            : noFile
+        }
+        onClick={onStart}
+        icon={<Play className="h-3.5 w-3.5" strokeWidth={2.25} />}
+      >
+        Start job
+      </Button>
+      <Button
+        variant="secondary"
+        aria-label="Schedule job"
+        title={file ? `Start ${file.name} at a later time` : noFile}
+        disabled={off}
+        onClick={onSchedule}
+        icon={<Clock className="h-3.5 w-3.5" strokeWidth={2.25} />}
+      />
     </div>
   );
 }

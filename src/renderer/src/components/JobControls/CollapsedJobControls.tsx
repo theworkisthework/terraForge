@@ -1,5 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
-import { Pause, Play, X } from "lucide-react";
+import { Clock, Pause, Play, X } from "lucide-react";
+import { useScheduleStore } from "../../store/scheduleStore";
+import { formatStartTime } from "../../features/scheduling/scheduleTime";
 import { useJobStartHandler } from "./useJobStartHandler";
 import { sendJobControl } from "../../features/machine/utils/jobControl";
 import { useMachineStore } from "../../store/machineStore";
@@ -77,9 +79,10 @@ function JobProgressPeek({
 }
 
 /** What the start / pause / resume button does now, as its label and tooltip. */
-function primaryAction(running: boolean, held: boolean, fileValid: boolean) {
+function primaryAction(running: boolean, held: boolean, fileValid: boolean, scheduled: boolean) {
   if (running) return { label: "Pause job", title: "Pause job" };
   if (held) return { label: "Resume job", title: "Resume job" };
+  if (scheduled) return { label: "Start job", title: "A job is scheduled — cancel it in the Job panel to start now" };
   return { label: "Start job", title: fileValid ? "Start job" : "Select a G-code file to start" };
 }
 
@@ -95,7 +98,8 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
   const { toolpathSelected, gcodeSource, gcodePreviewLoading } = useCanvasStore(
     useShallow(selectJobControlsCanvasState),
   );
-  const startJob = useJobStartHandler();
+  const { startJob } = useJobStartHandler();
+  const scheduledJob = useScheduleStore((s) => s.scheduledJob);
 
   const effectiveJobFile =
     selectedJobFile ??
@@ -122,7 +126,7 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
   const primaryButtonTone = isJobRunning
     ? "bg-secondary hover:bg-secondary-hover text-content"
     : "bg-accent hover:bg-accent-hover text-white";
-  const primary = primaryAction(isJobRunning, isJobHeld, jobFileValid);
+  const primary = primaryAction(isJobRunning, isJobHeld, jobFileValid, scheduledJob !== null);
 
   const handlePrimaryAction = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -134,7 +138,7 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
       await sendJobControl("resume");
       return;
     }
-    if (effectiveJobFile && jobFileValid) {
+    if (effectiveJobFile && jobFileValid && !scheduledJob) {
       await startJob(effectiveJobFile);
     }
   };
@@ -156,6 +160,19 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
         />
       )}
 
+      {scheduledJob && (
+        <span
+          role="status"
+          aria-label="Job scheduled"
+          title={`${scheduledJob.name} ${
+            scheduledJob.state === "overdue" ? "missed its start" : `starts ${formatStartTime(scheduledJob.startAt, Date.now())}`
+          }`}
+          className="h-6 w-6 inline-flex items-center justify-center rounded border border-dashed border-accent/60 text-accent"
+        >
+          <Clock className="h-3.5 w-3.5" strokeWidth={2.25} />
+        </span>
+      )}
+
       <button
         type="button"
         aria-label={primary.label}
@@ -163,7 +180,7 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
         onClick={(e) => void handlePrimaryAction(e)}
         disabled={
           !connected ||
-          (!isJobActive && (!jobFileValid || gcodePreviewLoading))
+          (!isJobActive && (!jobFileValid || gcodePreviewLoading || scheduledJob !== null))
         }
         className={`h-6 w-6 inline-flex items-center justify-center rounded border border-border-ui ${primaryButtonTone} disabled:opacity-40 disabled:cursor-not-allowed transition-colors`}
       >

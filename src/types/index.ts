@@ -936,6 +936,48 @@ export function isJobInProgress(state: MachineStatus["state"] | null | undefined
 /** The error a file listing is refused with while a job is in progress. */
 export const LISTING_PAUSED_DURING_JOB = "File listing is paused while a job is running";
 
+// ─── Scheduled job start ──────────────────────────────────────────────────────
+
+/** What to run, and when, for a job set to start later. */
+export interface ScheduleJobRequest {
+  /** File name, for labels. */
+  name: string;
+  /** The file on the machine — a local file has already been uploaded. */
+  remotePath: string;
+  filesystem: "sd" | "fs";
+  /** Wall-clock start time, in epoch milliseconds. */
+  startAt: number;
+  /**
+   * The path the canvas preview was loaded from when the job was scheduled
+   * (the local path for an uploaded file). Lets the window tell, when the job
+   * starts, whether the preview on screen is still this job's.
+   */
+  previewPath: string;
+}
+
+export interface ScheduledJob extends ScheduleJobRequest {
+  id: string;
+  /**
+   * "waiting" until the start time. "overdue" when the start time passed while
+   * terraForge could not act on it (the computer was asleep): the job is held
+   * until the user says whether to start it late.
+   */
+  state: "waiting" | "overdue";
+}
+
+export interface SchedulerApi {
+  /** Rejects when a job is already scheduled or the request is invalid. */
+  schedule: (request: ScheduleJobRequest) => Promise<ScheduledJob>;
+  cancel: () => Promise<void>;
+  get: () => Promise<ScheduledJob | null>;
+  /** Answers the prompt for an overdue job: start it now, or drop it. */
+  resolveOverdue: (start: boolean) => Promise<void>;
+  /** The scheduled job changed: scheduled, overdue, started, skipped or cancelled. */
+  onUpdate: (cb: (job: ScheduledJob | null) => void) => () => void;
+  /** A scheduled job was sent to the machine. */
+  onStarted: (cb: (job: ScheduledJob) => void) => () => void;
+}
+
 // ─── IPC / Preload API Contract ───────────────────────────────────────────────
 
 export interface FluidNCApi {
@@ -1136,6 +1178,7 @@ export interface TerraForgeAPI {
   app: AppApi;
   edit: EditApi;
   rendererPlugins: RendererPluginsApi;
+  scheduler: SchedulerApi;
 }
 
 // ─── Jog ─────────────────────────────────────────────────────────────────────
