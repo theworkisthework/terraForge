@@ -45,6 +45,8 @@ export interface ScalingState {
   startObjY: number;
   startW: number;
   startH: number;
+  /** The import's rotation (degrees) when the gesture began. */
+  startRotation: number;
 }
 
 export interface RotatingState {

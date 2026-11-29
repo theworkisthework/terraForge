@@ -19,6 +19,17 @@ export const HANDLE_DIRECTIONS: Record<HandlePos, { x: number; y: number }> = {
   l: { x: -1, y: 0 },
 };
 
+const RESIZE_CURSORS = ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"] as const;
+
+/** The resize cursor for a handle on a box turned clockwise by `deg`: the
+ * double arrow nearest the way the handle pulls on screen. */
+export function resizeCursor(handle: HandlePos, deg: number): string {
+  const dir = HANDLE_DIRECTIONS[handle];
+  const pull = (Math.atan2(dir.y, dir.x) * 180) / Math.PI + deg;
+  const step = (((Math.round(pull / 45) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+  return RESIZE_CURSORS[step];
+}
+
 /** The imports a group gesture moves: the selected group's, or all of them. */
 export function groupGestureImports(
   imports: SvgImport[],
