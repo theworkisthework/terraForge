@@ -139,6 +139,13 @@ describe("drawImportsLayer", () => {
       expect(draw([imp]).strokes[0][1]).toBe(2);
     });
 
+    it("strokes with round ends and corners, like the pen's tip", () => {
+      const imp = makeBaseImport({ strokeWidthMM: 10, paths: [{ id: "p", d: "M0 0 L10 0 L0 1", svgSource: "", visible: true }] });
+      const ctx = draw([imp]) as unknown as { lineCap: string; lineJoin: string };
+      expect(ctx.lineCap).toBe("round");
+      expect(ctx.lineJoin).toBe("round");
+    });
+
     it("strokes a hairline preview at one screen pixel, whatever the pen", () => {
       // Local units are 0.25 mm × MM_TO_PX = 0.75 screen pixels at zoom 1.
       const imp = makeBaseImport({ scale: 0.25, strokeWidthMM: 3, strokeHairline: true, paths: [{ id: "p", d: "M0 0 L1 1", svgSource: "", visible: true }] });

@@ -31,9 +31,14 @@ export function ImportLayer({
   // The pen's real width in local units, so the stroke scales with the
   // drawing like the canvas preview's; a hairline is a fixed screen width.
   const mmPerUnit = Math.sqrt(Math.abs((imp.scaleX ?? imp.scale) * (imp.scaleY ?? imp.scale))) || 1;
-  const stroke = imp.strokeHairline
-    ? { strokeWidth: HAIRLINE_PX, vectorEffect: "non-scaling-stroke" as const }
-    : { strokeWidth: (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit };
+  // Round ends and corners, like the pen's tip.
+  const stroke = {
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    ...(imp.strokeHairline
+      ? { strokeWidth: HAIRLINE_PX, vectorEffect: "non-scaling-stroke" as const }
+      : { strokeWidth: (imp.strokeWidthMM ?? DEFAULT_STROKE_WIDTH_MM) / mmPerUnit }),
+  };
 
   const groupTransform = [
     `translate(${cxSvg}, ${cySvg})`,
