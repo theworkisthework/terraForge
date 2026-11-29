@@ -19,17 +19,26 @@ import { useCanvasStore } from "../../../store/canvasStore";
 import { canvasPoint, HANDLE_DIRECTIONS } from "../utils/handleGeometry";
 
 /**
- * The scale a handle drag of (dx, dy) canvas pixels gives. With the ratio
+ * The scale a handle drag of (dx, dy) canvas pixels gives. The drag is read
+ * in the import's own unrotated frame, so a handle grows the import when
+ * pulled outward whatever way the import is turned. With the ratio
  * locked, one uniform scale follows the handle's horizontal pull (its
  * vertical one for the top and bottom edges); unlocked, each axis the handle
  * moves scales on its own. Never below 0.001.
  */
 export function scalePatch(
   scaling: ScalingState,
-  dx: number,
-  dy: number,
+  screenDx: number,
+  screenDy: number,
 ): { scale?: number; scaleX?: number; scaleY?: number } {
   const dir = HANDLE_DIRECTIONS[scaling.handle];
+  // Undo the import's rotation (clockwise on screen) to get the drag along
+  // its own axes.
+  const rad = (scaling.startRotation * Math.PI) / 180;
+  const cosA = Math.cos(rad);
+  const sinA = Math.sin(rad);
+  const dx = screenDx * cosA + screenDy * sinA;
+  const dy = -screenDx * sinA + screenDy * cosA;
   if (scaling.ratioLocked) {
     const delta = dir.x !== 0 ? dir.x * dx : dir.y * dy;
     const dimPx = dir.x === 0 ? scaling.startH : scaling.startW;
@@ -78,6 +87,7 @@ export function useObjectScaleRotate(
         startObjY: imp.y,
         startW: imp.svgWidth * sX * MM_TO_PX,
         startH: imp.svgHeight * sY * MM_TO_PX,
+        startRotation: imp.rotation ?? 0,
       });
     },
     [],

@@ -201,6 +201,49 @@ describe("useObjectScaleRotate", () => {
       expect(call.scaleX).toBeCloseTo(1.1, 5);
       expect(call.scaleY).toBeUndefined(); // r handle doesn't affect Y
     });
+
+    // At 90° clockwise the local br corner sits at screen bottom-left and
+    // the import's own x axis points down the screen, so a locked corner
+    // grows as it is pulled down.
+    it("grows a 90°-rotated import when its br handle is pulled outward", () => {
+      const imp = createSvgImport({ id: "imp1", scale: 1, svgWidth: 100, svgHeight: 100, rotation: 90 });
+      useCanvasStore.setState({ imports: [imp] });
+      const updateImport = vi.fn();
+      const { containerRef, vpRef } = makeRefs(1);
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport));
+      act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", "br"));
+      act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: 100, clientY: 130 })));
+      expect(updateImport).toHaveBeenCalledWith("imp1", {
+        scale: expect.closeTo(1.1, 5),
+        scaleX: undefined,
+        scaleY: undefined,
+      });
+    });
+
+    it("maps a 90°-rotated import's r handle to vertical screen drags", () => {
+      const imp = createSvgImport({ id: "imp1", scale: 1, scaleX: 1, scaleY: 1, svgWidth: 100, svgHeight: 100, rotation: 90 });
+      useCanvasStore.setState({ imports: [imp] });
+      const updateImport = vi.fn();
+      const { containerRef, vpRef } = makeRefs(1);
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport));
+      act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", "r"));
+      // Local +x points screen-down at 90°.
+      act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: 100, clientY: 130 })));
+      const call = updateImport.mock.calls[0][1] as { scaleX?: number; scaleY?: number };
+      expect(call.scaleX).toBeCloseTo(1.1, 5);
+      expect(call.scaleY).toBeUndefined();
+    });
+
+    it("grows a 180°-rotated import when its br handle is pulled up-left", () => {
+      const imp = createSvgImport({ id: "imp1", scale: 1, svgWidth: 100, svgHeight: 100, rotation: 180 });
+      useCanvasStore.setState({ imports: [imp] });
+      const updateImport = vi.fn();
+      const { containerRef, vpRef } = makeRefs(1);
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport));
+      act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", "br"));
+      act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: 70, clientY: 70 })));
+      expect(updateImport.mock.calls[0][1].scale).toBeCloseTo(1.1, 5);
+    });
   });
 
   describe("endScale / endRotate", () => {
