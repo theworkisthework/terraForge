@@ -37,7 +37,7 @@ export function DimensionsRow({
   return (
     <div className="flex items-end gap-1 mb-0">
       <DimensionInputField
-        label="W (mm)"
+        label="W"
         value={widthValue}
         onChange={onWidthChange}
       />
@@ -50,7 +50,7 @@ export function DimensionsRow({
       />
 
       <DimensionInputField
-        label="H (mm)"
+        label="H"
         value={heightValue}
         onChange={onHeightChange}
       />

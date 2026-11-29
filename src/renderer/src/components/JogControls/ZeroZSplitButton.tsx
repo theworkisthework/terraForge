@@ -3,6 +3,8 @@ import { Check, ChevronDown, CircleSlash2 } from "lucide-react";
 import { Tooltip } from "../Tooltip";
 import { Button } from "../ui";
 import { formatPuckHeight, type ZeroZMode } from "../../features/machine/utils/puckZero";
+import { useDisplayUnit } from "../../hooks/useDisplayUnit";
+import { formatLengthWithUnit } from "../../utils/units";
 
 interface ZeroZSplitButtonProps {
   /** The mode the button face acts on (already "paper" if no puck height). */
@@ -32,7 +34,9 @@ export function ZeroZSplitButton({
 }: ZeroZSplitButtonProps) {
   const [open, setOpen] = useState(false);
   const onPuck = mode === "puck" && puckHeightMM !== undefined;
-  const faceValue = onPuck ? formatPuckHeight(puckHeightMM) : "0";
+  const unit = useDisplayUnit();
+  const faceValue = onPuck ? formatPuckHeight(puckHeightMM, unit) : "0";
+  const puckText = puckHeightMM === undefined ? "" : formatLengthWithUnit(puckHeightMM, unit);
 
   useEffect(() => {
     if (disabled) setOpen(false);
@@ -50,7 +54,7 @@ export function ZeroZSplitButton({
   const faceTooltip = disabled && disabledReason
     ? disabledReason
     : onPuck
-      ? `Zero Z on puck: set current Z to ${puckHeightMM.toFixed(2)} mm, so the paper is Z0`
+      ? `Zero Z on puck: set current Z to ${puckText}, so the paper is Z0`
       : "Zero Z on paper: set current Z position as Z0";
 
   // No puck set up: the plain Zero Z button, with no menu to choose from.
@@ -145,7 +149,7 @@ export function ZeroZSplitButton({
               onClick={() => choose("puck")}
             >
               <Check size={12} className={`mt-0.5 shrink-0 ${onPuck ? "" : "invisible"}`} />
-              <span>{`Zero on puck (${puckHeightMM.toFixed(2)} mm)`}</span>
+              <span>{`Zero on puck (${puckText})`}</span>
             </button>
           </div>
         </>

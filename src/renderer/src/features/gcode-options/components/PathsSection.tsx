@@ -1,4 +1,7 @@
 import type { GcodePrefs } from "../gcodePrefs";
+import { LengthInput } from "../../../components/ui";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { unitLabel } from "../../../utils/units";
 import { OptionSection } from "./optionControls";
 import { Badge } from "../../../components/Badge";
 
@@ -21,6 +24,7 @@ export function PathsSection({
   onPathDirectionModeChange,
   onJoinToleranceChange,
 }: PathsSectionProps) {
+  const unit = useDisplayUnit();
   return (
     <OptionSection title="Paths" open={open} showHeader={showHeader} onToggleOpen={onToggleOpen}>
       <label className="flex items-start gap-3 cursor-pointer select-none">
@@ -113,17 +117,16 @@ export function PathsSection({
             <label className="text-xs text-content-muted whitespace-nowrap">
               Tolerance
             </label>
-            <input
-              type="number"
-              min="0.01"
-              max="10"
-              step="0.05"
-              value={prefs.joinTolerance}
-              onChange={(e) => onJoinToleranceChange(e.target.value)}
+            <LengthInput
+              minMm={0.01}
+              maxMm={10}
+              stepMm={0.05}
+              valueMm={prefs.joinTolerance}
+              onChangeMm={(mm) => onJoinToleranceChange(String(mm))}
               disabled={!prefs.joinPaths}
               className="w-20 px-2 py-0.5 text-xs rounded bg-secondary border border-secondary-hover text-content focus:outline-none focus:border-accent"
             />
-            <span className="text-xs text-content-muted">mm</span>
+            <span className="text-xs text-content-muted">{unitLabel(unit)}</span>
           </div>
         </div>
       </div>

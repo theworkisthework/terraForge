@@ -1,4 +1,6 @@
 import type { GcodePrefs } from "../gcodePrefs";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { unitLabel } from "../../../utils/units";
 import { CheckboxOption, NumberRow, OptionSection, SmallCheckbox } from "./optionControls";
 
 export interface InkLayerOption {
@@ -37,6 +39,7 @@ export function InkSection({
   onSetInkServiceWashEveryNDips,
   onSetInkServiceLayerDipStation,
 }: InkSectionProps) {
+  const unit = useDisplayUnit();
   const disabled = !prefs.inkServiceEnabled;
   return (
     <OptionSection title="Ink" open={open} showHeader={showHeader} onToggleOpen={onToggleOpen}>
@@ -70,13 +73,14 @@ export function InkSection({
 
         <NumberRow
           label="Trigger every"
-          inputLabel="Ink service trigger travel distance (mm)"
+          inputLabel={`Ink service trigger travel distance (${unitLabel(unit)})`}
           value={prefs.inkServiceTriggerTravelMM}
           onChange={onSetInkServiceTriggerTravelMM}
           disabled={disabled}
           min="1"
           step="10"
-          unit="mm travel"
+          unit="travel"
+          measure="length"
         />
         <NumberRow
           label="Randomness"

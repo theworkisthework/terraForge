@@ -1,4 +1,7 @@
 import type { GcodePrefs } from "../gcodePrefs";
+import { LengthInput } from "../../../components/ui";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { unitLabel } from "../../../utils/units";
 import { Badge } from "../../../components/Badge";
 
 interface VinylSectionProps {
@@ -12,6 +15,7 @@ export function VinylSection({
   onTogglePref,
   onSetVinylWeedBorderMargin,
 }: VinylSectionProps) {
+  const unit = useDisplayUnit();
   return (
     <div className="flex flex-col gap-4 mt-2 mb-1">
       <label className="flex items-start gap-3 cursor-pointer select-none">
@@ -59,16 +63,15 @@ export function VinylSection({
           <span className="text-xs text-content-muted whitespace-nowrap">
             Weed border margin
           </span>
-          <input
-            type="number"
-            min="0"
-            step="0.1"
-            value={prefs.vinylWeedBorderMarginMM}
-            onChange={(e) => onSetVinylWeedBorderMargin(e.target.value)}
-            aria-label="Weed border margin (mm)"
+          <LengthInput
+            minMm={0}
+            stepMm={0.1}
+            valueMm={prefs.vinylWeedBorderMarginMM}
+            onChangeMm={(mm) => onSetVinylWeedBorderMargin(String(mm))}
+            aria-label={`Weed border margin (${unitLabel(unit)})`}
             className="w-24 px-2 py-0.5 text-xs rounded bg-secondary border border-secondary-hover text-content focus:outline-none focus:border-accent"
           />
-          <span className="text-xs text-content-muted">mm</span>
+          <span className="text-xs text-content-muted">{unitLabel(unit)}</span>
         </div>
       )}
     </div>

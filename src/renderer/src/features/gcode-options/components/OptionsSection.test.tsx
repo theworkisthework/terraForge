@@ -57,7 +57,8 @@ describe("OptionsSection", () => {
         target: { value: "2.0" },
       },
     );
-    expect(onSetClipOffset).toHaveBeenCalledWith("2.0");
+    // Lengths arrive in mm, as a number's string, whatever was typed.
+    expect(onSetClipOffset).toHaveBeenCalledWith("2");
 
     fireEvent.click(screen.getByRole("button", { name: "Custom G-code" }));
     expect(onToggleCustomGcodeOpen).toHaveBeenCalledTimes(1);

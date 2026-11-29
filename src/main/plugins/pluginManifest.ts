@@ -140,6 +140,7 @@ function validateNumberField(f: Record<string, unknown>, where: string): string 
   if (f.control !== undefined && !NUMBER_CONTROLS.has(f.control as string)) {
     return `${where}.control must be "input" or "slider"`;
   }
+  if (f.length !== undefined && typeof f.length !== "boolean") return `${where}.length must be a boolean`;
   if (f.presets !== undefined) {
     if (!Array.isArray(f.presets)) return `${where}.presets must be an array`;
     if (f.presets.length > MANIFEST_LIMITS.presets) {

@@ -2,57 +2,14 @@ import { EventEmitter } from "events";
 import { SerialPort, ReadlineParser } from "serialport";
 import type { MachineStatus, RemoteFile } from "../types";
 import { splitFolderPath } from "./fluidnc";
+import { createStatusParser, parseMachineStatus } from "./fluidnc/parsers/statusParser";
 
 // ─── Status parser ────────────────────────────────────────────────────────────
-// Shared with FluidNCClient — same <...> format arrives over both WS and serial.
+// The same <...> format arrives over both WS and serial, so serial uses the
+// FluidNCClient's parser.
+/** One report on its own, without a remembered work offset. */
 export function parseFluidNCStatus(raw: string): MachineStatus {
-  const stateMatch = raw.match(/<([^|>]+)/);
-  const mposMatch = raw.match(/MPos:([-\d.]+),([-\d.]+),([-\d.]+)/);
-  const wposMatch = raw.match(/WPos:([-\d.]+),([-\d.]+),([-\d.]+)/);
-  const wcoMatch = raw.match(/WCO:([-\d.]+),([-\d.]+),([-\d.]+)/);
-  const lnMatch = raw.match(/Ln:(\d+),(\d+)/);
-
-  const stateStr = stateMatch?.[1] ?? "Unknown";
-  const stateName = stateStr.split(":")[0];
-  const validStates = [
-    "Idle",
-    "Run",
-    "Hold",
-    "Jog",
-    "Alarm",
-    "Door",
-    "Check",
-    "Home",
-    "Sleep",
-  ];
-  const state = (
-    validStates.includes(stateName) ? stateName : "Unknown"
-  ) as MachineStatus["state"];
-
-  const mpos = mposMatch
-    ? { x: +mposMatch[1], y: +mposMatch[2], z: +mposMatch[3] }
-    : { x: 0, y: 0, z: 0 };
-
-  // Prefer explicit WPos when present. Otherwise derive from WCO, else fall
-  // back to MPos for firmwares that report neither field in each packet.
-  const wpos = wposMatch
-    ? { x: +wposMatch[1], y: +wposMatch[2], z: +wposMatch[3] }
-    : wcoMatch
-      ? {
-          x: mpos.x - +wcoMatch[1],
-          y: mpos.y - +wcoMatch[2],
-          z: mpos.z - +wcoMatch[3],
-        }
-      : { ...mpos };
-
-  return {
-    raw,
-    state,
-    mpos,
-    wpos,
-    lineNum: lnMatch ? parseInt(lnMatch[1], 10) : undefined,
-    lineTotal: lnMatch ? parseInt(lnMatch[2], 10) : undefined,
-  };
+  return parseMachineStatus(raw);
 }
 
 // ─── Pending command slot ─────────────────────────────────────────────────────
@@ -85,6 +42,8 @@ interface PendingCommand {
 export class SerialClient extends EventEmitter {
   private port: SerialPort | null = null;
   private parser: ReadlineParser | null = null;
+  /** Remembers the last work offset (WCO), which arrives only now and then. */
+  private readonly parseStatus = createStatusParser();
 
   private pending: PendingCommand | null = null;
   private queue: Array<() => void> = [];
@@ -245,7 +204,7 @@ export class SerialClient extends EventEmitter {
 
     // Real-time status reports — parse and emit; never captured by command queue.
     if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
-      this.emit("status", parseFluidNCStatus(trimmed));
+      this.emit("status", this.parseStatus(trimmed));
       return;
     }
 

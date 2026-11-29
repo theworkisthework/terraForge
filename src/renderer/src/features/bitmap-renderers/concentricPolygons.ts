@@ -66,7 +66,7 @@ export const concentricPolygonsRenderer = defineToneSpineRenderer({
   // 2: spaced edge-to-edge rather than corner-to-corner.
   revision: 2,
   fields: [
-    spacingField("Ring spacing (mm)"),
+    spacingField("Ring spacing"),
     toothWidthField(),
     amplitudeField(),
     { type: "number", key: "sides", label: "Sides", min: 3, max: 12, step: 1 },

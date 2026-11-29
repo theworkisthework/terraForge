@@ -1,4 +1,4 @@
-import { NumberField } from "./NumberField";
+import { LengthField } from "./LengthField";
 
 interface PositionFieldsRowProps {
   x: number;
@@ -15,8 +15,8 @@ export function PositionFieldsRow({
 }: PositionFieldsRowProps) {
   return (
     <div className="grid grid-cols-2 gap-2 mb-0">
-      <NumberField label="X (mm)" value={x} onChange={onChangeX} step={0.5} />
-      <NumberField label="Y (mm)" value={y} onChange={onChangeY} step={0.5} />
+      <LengthField label="X" value={x} onChange={onChangeX} step={0.5} />
+      <LengthField label="Y" value={y} onChange={onChangeY} step={0.5} />
     </div>
   );
 }

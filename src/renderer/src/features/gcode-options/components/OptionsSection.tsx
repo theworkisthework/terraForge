@@ -1,4 +1,7 @@
 import type { GcodePrefs } from "../gcodePrefs";
+import { LengthInput } from "../../../components/ui";
+import { useDisplayUnit } from "../../../hooks/useDisplayUnit";
+import { rateLabel, unitLabel } from "../../../utils/units";
 import { CustomGcodeSection } from "./CustomGcodeSection";
 import { CheckboxOption, OptionSection, OverrideField } from "./optionControls";
 
@@ -41,6 +44,7 @@ export function OptionsSection({
   onSetClipOffset,
   onSetTextField,
 }: OptionsSectionProps) {
+  const unit = useDisplayUnit();
   return (
     <OptionSection title="Options" open={open} showHeader={showHeader} onToggleOpen={onToggleOpen}>
       <CheckboxOption
@@ -86,12 +90,13 @@ export function OptionsSection({
         checked={prefs.drawSpeedOverrideEnabled}
         onToggle={() => onTogglePref("drawSpeedOverrideEnabled")}
         description="Set a custom drawing speed (feedrate) for this job only."
-        inputLabel="Draw speed override (mm/min)"
+        inputLabel={`Draw speed override (${rateLabel(unit)})`}
         value={prefs.drawSpeedOverride}
         onChange={onSetDrawSpeedOverride}
         min="1"
         step="100"
-        unit="mm/min"
+        unit=""
+        measure="rate"
         machineDefault={machineDrawSpeed}
       />
 
@@ -127,17 +132,16 @@ export function OptionsSection({
               <span className="text-xs text-content-muted whitespace-nowrap">
                 Safety inset
               </span>
-              <input
-                type="number"
-                min="0"
-                max="50"
-                step="0.5"
-                aria-label="Safety inset (mm)"
-                value={prefs.clipOffsetMM}
-                onChange={(e) => onSetClipOffset(e.target.value)}
+              <LengthInput
+                minMm={0}
+                maxMm={50}
+                stepMm={0.5}
+                aria-label={`Safety inset (${unitLabel(unit)})`}
+                valueMm={prefs.clipOffsetMM}
+                onChangeMm={(mm) => onSetClipOffset(String(mm))}
                 className="w-20 px-2 py-0.5 text-xs rounded bg-secondary border border-secondary-hover text-content focus:outline-none focus:border-accent"
               />
-              <span className="text-xs text-content-muted">mm from edge</span>
+              <span className="text-xs text-content-muted">{unitLabel(unit)} from edge</span>
             </div>
           )}
           <div className="text-xs text-content-muted mt-0.5">

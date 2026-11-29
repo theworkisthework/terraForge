@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { JogControls } from "@renderer/components/JogControls";
 import { useMachineStore } from "@renderer/store/machineStore";
+import { useAppConfigStore } from "@renderer/store/appConfigStore";
+import { DisplayUnitOverride } from "@renderer/hooks/useDisplayUnit";
 import { createMachineConfig } from "../helpers/factories";
 
 function setupOrigin(origin: "bottom-left" | "top-left" | "bottom-right" | "top-right") {
@@ -869,5 +871,44 @@ describe("JogControls — Zero Z split button (puck zeroing)", () => {
     setupPuck();
     render(<JogControls zOnly />);
     expect(screen.getByRole("button", { name: "Zero Z options" })).toBeDisabled();
+  });
+});
+
+describe("JogControls in inches", () => {
+  beforeEach(() => useAppConfigStore.setState({ displayUnit: "in" }));
+  afterEach(() => useAppConfigStore.setState({ displayUnit: "mm" }));
+
+  it("offers inch increments, starting at 0.1 in", () => {
+    render(<JogControls />);
+    for (const s of ["0.01", "0.1", "1", "10"]) expect(screen.getByRole("button", { name: s })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "0.1" })).toHaveClass("bg-accent");
+  });
+
+  it("still jogs in mm: 1 in is sent as G21 X25.400", async () => {
+    render(<JogControls />);
+    await userEvent.click(screen.getByRole("button", { name: "1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Jog X+" }));
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("$J=G91 G21 X25.400 F3000");
+  });
+
+  it("shows the jog speed in in/min", () => {
+    render(<JogControls />);
+    expect(screen.getByText("Jog Speed (feedrate in/min)")).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton")).toHaveValue(118.1);
+  });
+});
+
+describe("JogControls inside machine setup", () => {
+  beforeEach(() => useAppConfigStore.setState({ displayUnit: "in" }));
+  afterEach(() => useAppConfigStore.setState({ displayUnit: "mm" }));
+
+  it("stays in mm where machine setup pins it (the bed mesh wizard)", () => {
+    render(
+      <DisplayUnitOverride.Provider value="mm">
+        <JogControls zOnly />
+      </DisplayUnitOverride.Provider>,
+    );
+    expect(screen.getByRole("button", { name: "100" })).toBeInTheDocument();
+    expect(screen.getByText("Jog Speed (feedrate mm/min)")).toBeInTheDocument();
   });
 });

@@ -27,7 +27,7 @@ export const TONE_DEFAULTS: ToneSettings = {
 export const TONE_FIELDS: BitmapRendererFieldSchema[] = [
   { type: "boolean", key: "autoLevels", label: "Auto levels" },
   { type: "number", key: "contrast", label: "Contrast", min: 0.1, max: 3, step: 0.05 },
-  { type: "number", key: "smoothingMM", label: "Smoothing (mm)", min: 0, max: 5, step: 0.1 },
+  { type: "number", key: "smoothingMM", label: "Smoothing", length: true, min: 0, max: 5, step: 0.1 },
 ];
 
 /**

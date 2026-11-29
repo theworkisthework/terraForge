@@ -551,6 +551,12 @@ export interface BitmapRendererNumberFieldSchema extends BitmapRendererFieldBase
   max: number;
   step: number;
   presets?: BitmapRendererNumberPreset[];
+  /**
+   * The value is a length in mm (and min, max, step and preset deltas are
+   * too). The field is then shown and typed in the app's display unit, mm or
+   * inches, and its label gets the unit: write "Spacing", not "Spacing (mm)".
+   */
+  length?: boolean;
 }
 
 export interface BitmapRendererBooleanFieldSchema extends BitmapRendererFieldBase {
@@ -1135,7 +1141,6 @@ export interface TerraForgeAPI {
 // ─── Jog ─────────────────────────────────────────────────────────────────────
 
 export type JogAxis = "X" | "Y" | "Z";
-export type JogStep = 0.1 | 1 | 10 | 100;
 export type JogDirection = 1 | -1;
 
 // Augment Window so the renderer can reference the typed API

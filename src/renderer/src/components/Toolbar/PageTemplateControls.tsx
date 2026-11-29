@@ -1,8 +1,9 @@
 import { Grid3x3, PenLine } from "lucide-react";
 import type { PageSize, PageTemplate } from "../../../../types";
-import { Button } from "../ui";
+import { Button, LengthInput } from "../ui";
 import { DEFAULT_PAPER_COLOR, DEFAULT_PEN_COLOR, PAPER_PRESETS } from "../../utils/paper";
 import { useAppConfigStore } from "../../store/appConfigStore";
+import { unitLabel } from "../../utils/units";
 
 const swatchClassName =
   "w-6 h-6 p-0 border border-border-ui rounded cursor-pointer bg-transparent [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-none";
@@ -20,6 +21,7 @@ export function PageTemplateControls({
 }: PageTemplateControlsProps) {
   const showGrid = useAppConfigStore((s) => s.showGrid);
   const setShowGrid = useAppConfigStore((s) => s.setShowGrid);
+  const unit = unitLabel(useAppConfigStore((s) => s.displayUnit));
 
   return (
     <div className="flex items-center gap-1">
@@ -102,25 +104,21 @@ export function PageTemplateControls({
       {/* Margin input — only shown when a page is selected */}
       {pageTemplate && (
         <div className="flex items-center gap-1">
-          <input
-            type="number"
-            min={0}
-            max={100}
-            step={1}
-            value={pageTemplate.marginMM ?? 20}
-            onChange={(e) =>
+          <LengthInput
+            minMm={0}
+            maxMm={100}
+            stepMm={1}
+            valueMm={pageTemplate.marginMM ?? 20}
+            onChangeMm={(mm) =>
               setPageTemplate({
                 ...pageTemplate,
-                marginMM: Math.max(
-                  0,
-                  Math.min(100, Number(e.target.value) || 0),
-                ),
+                marginMM: Math.max(0, Math.min(100, mm)),
               })
             }
             className="w-14 bg-app border border-border-ui rounded px-2 py-1 text-sm text-content text-right"
-            title="Page margin in mm"
+            title={`Page margin in ${unit}`}
           />
-          <span className="text-xs text-content-muted">mm</span>
+          <span className="text-xs text-content-muted">{unit}</span>
         </div>
       )}
 

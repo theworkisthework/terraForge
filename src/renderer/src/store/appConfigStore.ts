@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { setAsideLegacyInkServiceStations } from "../features/machine/utils/legacyInkServiceStations";
+import type { LengthUnit } from "../utils/units";
 
 interface AppConfigState {
   enablePerPathPasses: boolean;
@@ -15,6 +16,9 @@ interface AppConfigState {
   vinylMicroJogMagnitudeMM: number;
   showInkServiceStationsOnCanvas: boolean;
   showGrid: boolean;
+  /** The unit lengths are shown and typed in. Everything is stored, and
+   * G-code written, in millimetres whatever this is. */
+  displayUnit: LengthUnit;
   setEnablePerPathPasses: (enabled: boolean) => void;
   setDebugLoggingEnabled: (enabled: boolean) => void;
   setShowConsoleTimestamps: (enabled: boolean) => void;
@@ -27,6 +31,7 @@ interface AppConfigState {
   setVinylMicroJogMagnitudeMM: (value: number) => void;
   setShowInkServiceStationsOnCanvas: (enabled: boolean) => void;
   setShowGrid: (visible: boolean) => void;
+  setDisplayUnit: (unit: LengthUnit) => void;
 }
 
 export const useAppConfigStore = create<AppConfigState>()(
@@ -44,6 +49,7 @@ export const useAppConfigStore = create<AppConfigState>()(
       vinylMicroJogMagnitudeMM: 0.02,
       showInkServiceStationsOnCanvas: false,
       showGrid: true,
+      displayUnit: "mm",
       setEnablePerPathPasses: (enabled) =>
         set({ enablePerPathPasses: enabled }),
       setDebugLoggingEnabled: (enabled) =>
@@ -67,6 +73,7 @@ export const useAppConfigStore = create<AppConfigState>()(
       setShowInkServiceStationsOnCanvas: (enabled) =>
         set({ showInkServiceStationsOnCanvas: enabled }),
       setShowGrid: (visible) => set({ showGrid: visible }),
+      setDisplayUnit: (unit) => set({ displayUnit: unit }),
     }),
     {
       name: "terraforge-app-config",

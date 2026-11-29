@@ -6,12 +6,12 @@ import {
   ArrowBigLeft,
   ArrowBigRight,
 } from "lucide-react";
-import type { JogStep } from "../../../../types";
 import { Button } from "../ui";
 import { Tooltip } from "../Tooltip";
 
 interface JogPadProps {
-  step: JogStep;
+  /** The increment as shown, with its unit: "1 mm", "0.1 in". */
+  stepLabel: string;
   connected: boolean;
   jog: (axis: string, dir: 1 | -1) => Promise<void>;
   goToOrigin: () => Promise<void>;
@@ -23,7 +23,7 @@ interface JogPadProps {
  * A 3×3 directional pad for jogging X/Y axes, with a centre "go to origin" button.
  */
 export function JogPad({
-  step,
+  stepLabel,
   connected,
   jog,
   goToOrigin,
@@ -40,7 +40,7 @@ export function JogPad({
       <div />
       <JogBtn
         label={<ArrowBigUp size={16} />}
-        title={`Move Y ${upDir > 0 ? "+" : "-"}${step} mm`}
+        title={`Move Y ${upDir > 0 ? "+" : "-"}${stepLabel}`}
         ariaLabel={`Jog Y${upDir > 0 ? "+" : "-"}`}
         onClick={() => jog("Y", upDir)}
         disabled={!connected}
@@ -49,7 +49,7 @@ export function JogPad({
 
       <JogBtn
         label={<ArrowBigLeft size={16} />}
-        title={`Move X ${leftDir > 0 ? "+" : "-"}${step} mm`}
+        title={`Move X ${leftDir > 0 ? "+" : "-"}${stepLabel}`}
         ariaLabel={`Jog X${leftDir > 0 ? "+" : "-"}`}
         onClick={() => jog("X", leftDir)}
         disabled={!connected}
@@ -63,7 +63,7 @@ export function JogPad({
       />
       <JogBtn
         label={<ArrowBigRight size={16} />}
-        title={`Move X ${rightDir > 0 ? "+" : "-"}${step} mm`}
+        title={`Move X ${rightDir > 0 ? "+" : "-"}${stepLabel}`}
         ariaLabel={`Jog X${rightDir > 0 ? "+" : "-"}`}
         onClick={() => jog("X", rightDir)}
         disabled={!connected}
@@ -72,7 +72,7 @@ export function JogPad({
       <div />
       <JogBtn
         label={<ArrowBigDown size={16} />}
-        title={`Move Y ${downDir > 0 ? "+" : "-"}${step} mm`}
+        title={`Move Y ${downDir > 0 ? "+" : "-"}${stepLabel}`}
         ariaLabel={`Jog Y${downDir > 0 ? "+" : "-"}`}
         onClick={() => jog("Y", downDir)}
         disabled={!connected}

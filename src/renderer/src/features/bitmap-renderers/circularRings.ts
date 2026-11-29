@@ -34,7 +34,7 @@ export const circularRingsRenderer = defineToneSpineRenderer({
   id: CIRCULAR_RINGS_RENDERER_ID,
   label: "Circular tone rings",
   revision: 1,
-  fields: [spacingField("Ring spacing (mm)"), toothWidthField(), amplitudeField()],
+  fields: [spacingField("Ring spacing"), toothWidthField(), amplitudeField()],
   defaults: { spacingMM: 4, toothWidthMM: 6, amplitudeMM: 1.5 },
   *strands(geometry) {
     // Separated inks start a fraction of the spacing further out each, so

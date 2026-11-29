@@ -1,13 +1,11 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import {
-  isSolenoidPenType,
-  type JogStep,
-  type OriginType,
-} from "../../../../types";
+import { isSolenoidPenType, type OriginType } from "../../../../types";
 import { useMachineStore } from "../../store/machineStore";
 import { Button } from "../ui";
-import { StepSelector } from "./StepSelector";
+import { DEFAULT_JOG_STEP_INDEX, JOG_STEPS, StepSelector } from "./StepSelector";
+import { useDisplayUnit } from "../../hooks/useDisplayUnit";
+import { unitLabel, unitToMm } from "../../utils/units";
 import { JogPad } from "./JogPad";
 import { PenControls } from "./PenControls";
 import { JogSpeedInput } from "./JogSpeedInput";
@@ -42,7 +40,11 @@ interface Props {
 }
 
 export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = false }: Props) {
-  const [step, setStep] = useState<JogStep>(1);
+  const unit = useDisplayUnit();
+  const [stepIndex, setStepIndex] = useState(DEFAULT_JOG_STEP_INDEX);
+  const stepInUnit = JOG_STEPS[unit][stepIndex];
+  // Moves are always sent in mm (G21), whatever the display unit.
+  const step = unitToMm(stepInUnit, unit);
   const activeConfig = useMachineStore((s) => s.activeConfig());
   const connected = useMachineStore((s) => s.connected);
   const [feedrate, setFeedrate] = useState<number>(
@@ -128,10 +130,10 @@ export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = fal
         )}
       </div>
 
-      <StepSelector step={step} onChange={setStep} />
+      <StepSelector unit={unit} index={stepIndex} onChange={setStepIndex} />
 
       <JogPad
-        step={step}
+        stepLabel={`${stepInUnit} ${unitLabel(unit)}`}
         connected={connected && !zOnly}
         jog={jog}
         goToOrigin={goToOrigin}

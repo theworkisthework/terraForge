@@ -1,3 +1,5 @@
+import { formatLength, type LengthUnit } from "../../../utils/units";
+
 /**
  * Which surface Zero Z treats as the pen's current position: the paper
  * (Z0) or a puck of known height. Remembered per machine on this computer.
@@ -35,9 +37,10 @@ export function usablePuckHeight(height: number | undefined): number | undefined
     : undefined;
 }
 
-/** "3", "2.5", "1.25": up to two decimals, no trailing zeros. */
-export function formatPuckHeight(height: number): string {
-  return String(Number(height.toFixed(2)));
+/** A puck height (mm) in the display unit, with no trailing zeros: "3",
+ * "2.5", "1.25" in mm (up to two decimals), "0.118" in inches (up to three). */
+export function formatPuckHeight(height: number, unit: LengthUnit = "mm"): string {
+  return String(Number(formatLength(height, unit)));
 }
 
 /**

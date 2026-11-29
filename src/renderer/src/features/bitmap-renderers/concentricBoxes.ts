@@ -70,7 +70,7 @@ export const concentricBoxesRenderer = defineToneSpineRenderer({
   label: "Concentric boxes",
   // 2: equal spacing on all four sides, rather than aspect-scaled boxes.
   revision: 2,
-  fields: [spacingField("Box spacing (mm)"), toothWidthField(), amplitudeField()],
+  fields: [spacingField("Box spacing"), toothWidthField(), amplitudeField()],
   defaults: { spacingMM: 4, toothWidthMM: 6, amplitudeMM: 1.5 },
   *strands({ originX, originY, spacing, angleRad, targetSegmentLength, width, height, inkFraction }) {
     // The innermost "box" is the line the image's offsets shrink to: as long
