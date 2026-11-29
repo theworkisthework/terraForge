@@ -1158,13 +1158,159 @@ test("33-bed-mesh-section — Bed Mesh Compensation in the machine profile", asy
   await shot(window, "33-bed-mesh-section.png");
 });
 
-test("34-bed-mesh-wizard — the calibration wizard's first step", async () => {
+// The wizard waits for the machine after every move, so these steps run it
+// against a small simulated FluidNC in the main process: it tracks the
+// machine position and work offset, answers "?", $H, G10, G0/G1, G53 and
+// jogs, and reports Run then Idle after each move, as the real one does.
+
+/** The pen-touch height (machine Z) at each probe point, in probing order. */
+const PROBE_Z = [-20, -19.88, -19.8, -19.92, -20.05, -19.9, -19.75, -19.85, -20.1, -19.98, -19.82, -19.7];
+
+async function installMachineSimulator(): Promise<void> {
+  await electronApp.evaluate(({ ipcMain, BrowserWindow }) => {
+    type Xyz = { x: number; y: number; z: number };
+    const sim = {
+      mpos: { x: 150, y: 100, z: 0 } as Xyz,
+      wco: { x: 0, y: 0, z: 0 } as Xyz,
+    };
+    const send = (ch: string, payload: unknown) =>
+      BrowserWindow.getAllWindows()[0]?.webContents.send(ch, payload);
+    const f = (n: number) => n.toFixed(3);
+    const push = (state: string) => {
+      const { mpos, wco } = sim;
+      const wpos = { x: mpos.x - wco.x, y: mpos.y - wco.y, z: mpos.z - wco.z };
+      send("fluidnc:ping", undefined);
+      send("fluidnc:status", {
+        raw: `<${state}|MPos:${f(mpos.x)},${f(mpos.y)},${f(mpos.z)}|FS:0,0|WCO:${f(wco.x)},${f(wco.y)},${f(wco.z)}>`,
+        state,
+        mpos: { ...mpos },
+        wpos,
+      });
+    };
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const moveTo = (target: Xyz) => {
+      setTimeout(() => {
+        sim.mpos = target;
+        push("Run");
+      }, 60);
+      setTimeout(() => push("Idle"), 260);
+    };
+    const word = (cmd: string, axis: string) => {
+      const m = cmd.match(new RegExp(`${axis}\\s*(-?[\\d.]+)`, "i"));
+      return m ? Number(m[1]) : undefined;
+    };
+    (globalThis as unknown as { __sim: unknown }).__sim = {
+      jogZTo: (z: number) => {
+        sim.mpos = { ...sim.mpos, z };
+        push("Idle");
+      },
+    };
+    ipcMain.removeHandler("fluidnc:sendCommand");
+    ipcMain.handle("fluidnc:sendCommand", async (_e, raw: string) => {
+      const cmd = String(raw).trim();
+      if (cmd === "?") {
+        push("Idle");
+      } else if (cmd === "$H") {
+        push("Home");
+        await sleep(300);
+        sim.mpos = { x: 0, y: 0, z: 0 };
+        push("Idle");
+        send("fluidnc:console", "[MSG:Homed:XYZ]");
+      } else if (/^G10 L20 P1/i.test(cmd)) {
+        const { mpos, wco } = sim;
+        sim.wco = {
+          x: word(cmd, "X") !== undefined ? mpos.x - word(cmd, "X")! : wco.x,
+          y: word(cmd, "Y") !== undefined ? mpos.y - word(cmd, "Y")! : wco.y,
+          z: word(cmd, "Z") !== undefined ? mpos.z - word(cmd, "Z")! : wco.z,
+        };
+        push("Idle");
+      } else if (/G53/i.test(cmd)) {
+        moveTo({ ...sim.mpos, z: word(cmd, "Z") ?? sim.mpos.z });
+      } else if (/^\$J=.*G91/i.test(cmd)) {
+        const { mpos } = sim;
+        moveTo({ x: mpos.x + (word(cmd, "X") ?? 0), y: mpos.y + (word(cmd, "Y") ?? 0), z: mpos.z + (word(cmd, "Z") ?? 0) });
+      } else if (/\bG[01]\b/i.test(cmd)) {
+        const { mpos, wco } = sim;
+        const x = word(cmd, "X");
+        const y = word(cmd, "Y");
+        const z = word(cmd, "Z");
+        moveTo({
+          x: x !== undefined ? x + wco.x : mpos.x,
+          y: y !== undefined ? y + wco.y : mpos.y,
+          z: z !== undefined ? z + wco.z : mpos.z,
+        });
+      }
+      return "ok";
+    });
+    push("Idle");
+  });
+}
+
+async function simJogZTo(z: number): Promise<void> {
+  await electronApp.evaluate((_e, zz) => {
+    (globalThis as unknown as { __sim: { jogZTo: (z: number) => void } }).__sim.jogZTo(zz);
+  }, z);
+}
+
+test("34-bed-mesh-wizard — step 1: choose the number of points", async () => {
   await keepAlive();
+  await installMachineSimulator();
   await window.getByRole("button", { name: /Recalibrate|Calibrate/ }).first().click();
-  await window.locator("[aria-label='Calibration steps']").waitFor({ timeout: 5_000 });
+  const wizard = window.getByRole("dialog", { name: "Bed mesh calibration" });
+  await wizard.waitFor({ timeout: 5_000 });
+  await wizard.getByLabel("Bed mesh name").fill("Cork board");
+  const xPoints = wizard.getByLabel("X grid points");
+  await xPoints.fill("4");
+  await xPoints.blur();
   await window.waitForTimeout(400);
   await shot(window, "34-bed-mesh-wizard.png");
-  await window.getByRole("button", { name: "Cancel" }).last().click();
+});
+
+test("35-bed-mesh-origin — step 2: home and confirm X0 Y0", async () => {
+  const wizard = window.getByRole("dialog", { name: "Bed mesh calibration" });
+  await wizard.getByRole("button", { name: /^Next/ }).click();
+  await wizard.getByText("Home Automatically").click();
+  await wizard.getByRole("button", { name: "Run Homing" }).click();
+  await wizard.getByText("Homed. X0 Y0 is at the home position.").waitFor({ timeout: 10_000 });
   await window.waitForTimeout(300);
+  await shot(window, "35-bed-mesh-origin.png");
+});
+
+test("36-bed-mesh-probe — step 3: probing the bed", async () => {
+  const wizard = window.getByRole("dialog", { name: "Bed mesh calibration" });
+  await wizard.getByRole("button", { name: /^Next/ }).click();
+  const record = wizard.getByRole("button", { name: "Record point" });
+  await record.waitFor({ timeout: 10_000 });
+  for (let i = 0; i < PROBE_Z.length; i++) {
+    await record.waitFor({ timeout: 10_000 });
+    await expectEnabled(record);
+    // The user lowers the pen until it touches the bed.
+    await simJogZTo(PROBE_Z[i]);
+    await window.waitForTimeout(150);
+    if (i === 5) {
+      await shot(window, "36-bed-mesh-probe.png");
+    }
+    await record.click();
+    await window.waitForTimeout(500);
+  }
+});
+
+test("37-bed-mesh-review — step 4: review the mesh", async () => {
+  const wizard = window.getByRole("dialog", { name: "Bed mesh calibration" });
+  const next = wizard.getByRole("button", { name: /^Next/ });
+  await expectEnabled(next);
+  await next.click();
+  await wizard.getByRole("img", { name: /Bed mesh heat map/ }).waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(400);
+  await shot(window, "37-bed-mesh-review.png");
+  await wizard.getByRole("button", { name: "Discard" }).click();
+  await wizard.waitFor({ state: "detached", timeout: 10_000 });
   await closeSettings();
 });
+
+/** Waits for a control to become enabled (the wizard disables while busy). */
+async function expectEnabled(locator: ReturnType<Page["locator"]>): Promise<void> {
+  for (let i = 0; i < 100 && (await locator.isDisabled()); i++) {
+    await window.waitForTimeout(100);
+  }
+}

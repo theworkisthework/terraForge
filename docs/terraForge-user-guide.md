@@ -176,16 +176,25 @@ Select the profile and expand **Bed Mesh Compensation → Configure Mesh**. It s
 
 Click **Calibrate…** (or **Recalibrate…**) to open the calibration wizard. It has four steps:
 
-![Bed mesh calibration wizard, step 1: choosing the number of points](../docs/resources/34-bed-mesh-wizard.png)
-
 1. **Choose the number of calibration points** — give the mesh a name and set **X points** and **Y points** (2–32 each; 3 × 3 to start with). The preview shows where the points fall on the bed, which point is probed first, and where X0 Y0 is. More points follow an uneven bed more closely, but take longer to probe.
+
+   ![Step 1: choosing the number of points](../docs/resources/34-bed-mesh-wizard.png)
+
 2. **Set the home position (origin)** — the points are measured from X0 Y0, so it must be in the right place first. Choose one of:
    - **Home Automatically** — for machines with end stops. Raise the pen clear of the bed and press **Run Homing**. Homing does not move X0 Y0, so if it was left somewhere else by an earlier session, terraForge says so: choose **Set X0 Y0 at home**, or **Keep X0 Y0 where it is**.
    - **Home Manually** — for machines without end stops. Lift the pen clear, jog it over the bed's origin corner and press **Set Zero**, or press **X0 Y0 is already set — keep it**.
 
    **Next** moves the pen at jog speed to the first point, at its current height, so make sure the pen is raised clear of the bed first.
+
+   ![Step 2: homed automatically, with X0 Y0 at the home position](../docs/resources/35-bed-mesh-origin.png)
+
 3. **Probe the bed** — at each point, use the pen buttons to lower the pen until it just touches the bed, then press **Record point**. The pen moves on to the next point. The first point sets the reference height, and every other point is recorded as an offset from it. If a move was stopped before it arrived, press **Move to point _N_** to send it there again.
+
+   ![Step 3: probing point 6 of 12](../docs/resources/36-bed-mesh-probe.png)
+
 4. **Review the mesh** — a heat map and a table of the offsets. Click **Save and enable** to keep the mesh and switch compensation on, **Save** to keep it with compensation off, or **Discard**.
+
+   ![Step 4: the probed offsets as a heat map](../docs/resources/37-bed-mesh-review.png)
 
 While the wizard is moving the machine, **Cancel** becomes **Stop**, which stops the machine at once. To change an earlier step, click it in the list of steps at the top; the points probed so far are discarded.
 
