@@ -1,6 +1,6 @@
 # terraForge — User Guide
 
-> **Version:** 1.3
+> **Version:** 1.6
 > This guide covers all currently implemented features of terraForge.
 
 ---
@@ -130,11 +130,13 @@ The Settings dialog has two tabs:
 
    These values become the machine defaults. You can still override the delays and draw speed per job from the **Generate G-code** dialog.
 
+   For servo and stepper pens there is also **Puck height (mm)**: the height of a block (a "puck") you can zero the pen on instead of the paper. Leave it empty if you always zero on the paper. See [Zero Z](#zero-z).
+
 6. Fill in the **Connection** section (see connection details in §4).
 
 7. Click **Save Changes**.
 
-8. Click **Set as Active** to make this the working machine.
+8. Click **Set as Active** to make this the working machine. The button is greyed out when the selected profile is already the active one. terraForge remembers the active machine and selects it again the next time it starts.
 
 9. Click **Close**.
 
@@ -162,19 +164,64 @@ Stations are exported and imported with their profile. See [Ink/Brush Service](#
 
 > **Upgrading:** earlier versions kept one station list for the whole application. The first time this version starts, that list is copied into every existing profile.
 
+### Bed Mesh Compensation (Experimental)
+
+If the bed, or the board the paper sits on, is not perfectly flat, a pen that just touches the paper in one corner can lift off or press too hard in another. Bed mesh compensation measures the pen height at a grid of points across the bed, and generated G-code then raises or lowers the pen as it draws so that it follows the surface.
+
+It works by adjusting Z, so the profile's **Pen up** and **Pen down** commands must both move Z (for example `G0Z5` / `G0Z0`, as servo and stepper pens use). It is not available for solenoid pens that switch with `M3`/`M5` or similar.
+
+Select the profile and expand **Bed Mesh Compensation → Configure Mesh**. It shows the profile's current mesh (its name, number of points and the date it was made), or _No mesh set_. To calibrate, connect to the machine and select its profile.
+
+![Bed Mesh Compensation in a machine profile, with a saved mesh](../docs/resources/33-bed-mesh-section.png)
+
+Click **Calibrate…** (or **Recalibrate…**) to open the calibration wizard. It has four steps:
+
+1. **Choose the number of calibration points** — give the mesh a name and set **X points** and **Y points** (2–32 each; 3 × 3 to start with). The preview shows where the points fall on the bed, which point is probed first, and where X0 Y0 is. More points follow an uneven bed more closely, but take longer to probe.
+
+   ![Step 1: choosing the number of points](../docs/resources/34-bed-mesh-wizard.png)
+
+2. **Set the home position (origin)** — the points are measured from X0 Y0, so it must be in the right place first. Choose one of:
+   - **Home Automatically** — for machines with end stops. Raise the pen clear of the bed and press **Run Homing**. Homing does not move X0 Y0, so if it was left somewhere else by an earlier session, terraForge says so: choose **Set X0 Y0 at home**, or **Keep X0 Y0 where it is**.
+   - **Home Manually** — for machines without end stops. Lift the pen clear, jog it over the bed's origin corner and press **Set Zero**, or press **X0 Y0 is already set — keep it**.
+
+   **Next** moves the pen at jog speed to the first point, at its current height, so make sure the pen is raised clear of the bed first.
+
+   ![Step 2: homed automatically, with X0 Y0 at the home position](../docs/resources/35-bed-mesh-origin.png)
+
+3. **Probe the bed** — at each point, use the pen buttons to lower the pen until it just touches the bed, then press **Record point**. The pen moves on to the next point. The first point sets the reference height, and every other point is recorded as an offset from it. If a move was stopped before it arrived, press **Move to point _N_** to send it there again.
+
+   ![Step 3: probing point 6 of 12](../docs/resources/36-bed-mesh-probe.png)
+
+4. **Review the mesh** — a heat map and a table of the offsets. Click **Save and enable** to keep the mesh and switch compensation on, **Save** to keep it with compensation off, or **Discard**.
+
+   ![Step 4: the probed offsets as a heat map](../docs/resources/37-bed-mesh-review.png)
+
+While the wizard is moving the machine, **Cancel** becomes **Stop**, which stops the machine at once. To change an earlier step, click it in the list of steps at the top; the points probed so far are discarded.
+
+Once a mesh is saved, **Enable bed mesh compensation** switches it on or off. While it is on, generated G-code follows the mesh: the pen-down height is adjusted point by point, interpolated between the probed points, and long lines are split where they cross the mesh grid so they follow it too. G-code made while it was off, or before the mesh was calibrated, is not compensated, so generate it again after you change the mesh.
+
+The mesh belongs to the profile, so it is exported and imported along with it.
+
 ### Application Configuration
 
 Open the Settings dialog and select **Application Configuration**.
 
-![Application Configuration tab showing pass override option](../docs/resources/24-app-config-pass-setting.png)
+![Application Configuration tab showing the Units, Logging, Console and Canvas sections](../docs/resources/24-app-config-pass-setting.png)
 
-Current option:
+The settings are grouped into sections:
 
-- **Enable per-path pass overrides in the Properties panel**
-- **Enable vinyl cutting features (Experimental)**
-- **Show imported SVG colours on canvas**
-- **Enable bitmap import (Experimental)** — see [§9 Bitmap Images](#9-bitmap-images-experimental)
-- **Show station markers on plot canvas (Experimental)** — draws the active machine's ink service stations on the bed preview
+- **Units** — **Millimetres (mm)** or **Inches (in)** for the workspace: the rulers, grid, object sizes and positions, page margin, G-code options, jog panel and position readout. Machine setup (the Machine Configurations page) and G-code itself are always in millimetres. You can also switch by right-clicking a ruler.
+- **G-code Pass Settings** — **Enable per-path pass overrides in the Properties panel**
+- **Logging** — **Enable debug command logging in console**, which shows low-level command transport details. Keep it off for normal use.
+- **Console**
+  - **Show date and time on console lines**
+  - **Show machine coordinates alongside work coordinates** — shows machine coordinates (MPos) in brackets after the work position in the console header.
+  - **Console history** — how many lines the console keeps before dropping the oldest, from 100 to 10,000 (500 by default). **Copy** and **Export** include all of them.
+- **Canvas** — **Show imported SVG colours on canvas**
+- **Vinyl Cutting Mode** — **Enable vinyl cutting features (Experimental)**
+- **Bitmap Import** — **Enable bitmap import (Experimental)**; see [§9 Bitmap Images](#9-bitmap-images-experimental)
+- **Paint/Ink Brush Mode** — **Show station markers on plot canvas (Experimental)** draws the active machine's ink service stations on the bed preview
+- **Renderer Plugins** — see [Renderer Plugins](#renderer-plugins)
 
 When **Enable per-path pass** is **off** (default), pass settings are managed at the layer/colour level only. When **on**, individual path rows also expose per-path pass settings.
 
@@ -262,7 +309,7 @@ terraForge:
 4. Resolves visible **fill** and **stroke** colours from the SVG, including simple stylesheet rules, so paths can later be grouped **By Colour** in the Properties panel and exported by colour.
 5. Preserves fill-only shapes even when they have no visible source stroke. You can later enable **Generate stroke for no-stroke paths** if you want terraForge to plot an outline for those shapes.
 6. **Detects sub-layers** — `<g>` elements with an explicit `display` style (e.g. Inkscape layers) become collapsible sub-layers in the Properties panel. Their initial visibility matches the source SVG.
-7. Displays the import at position (0, 0) on the bed (bottom-left corner).
+7. Places the import in the origin's corner of the bed, or in the middle of the bed when the machine has a centre origin.
 8. Shows a notification message on completion.
 
 #### Physical Size Handling
@@ -313,9 +360,11 @@ When bitmap import is enabled, **Import** also accepts PNG, JPEG and WebP images
 
 The canvas shows:
 
-- **Bed grid** — 10 mm minor lines, 50 mm major lines
+- **Bed grid** — 10 mm minor lines, 50 mm major lines (in inches: a line every inch, with a major line every 6 in). The **grid** button beside the page template controls in the toolbar shows or hides it.
 - **Origin marker** — red dot at (0, 0) in machine coordinates
-- **Rulers** — X ruler (bottom edge for bottom-left origin, top edge for top-left), Y ruler (left edge); adaptive tick density; origin labelled in red
+- **Rulers** — X ruler (bottom edge for bottom-left origin, top edge for top-left), Y ruler (left edge); adaptive tick density; origin labelled in red. The square where the rulers meet shows the current unit. Right-click either ruler to switch between millimetres and inches.
+
+![Right-clicking a ruler to choose millimetres or inches](../docs/resources/31-ruler-units.png)
 - **Imported objects** — shown in blue; selected object shown in brighter blue with a red dashed bounding box
 - **G-code toolpath overlay** — rapids in dashed grey, cuts in solid blue
 
@@ -360,6 +409,10 @@ Cursor changes match the handle position:
 | Corners (tl, tr, bl, br) | Diagonal resize   |
 | Midpoints (t, b)         | Vertical resize   |
 | Midpoints (l, r)         | Horizontal resize |
+
+On a rotated object, each handle shows the resize arrow closest to the direction it pulls on screen. A handle always grows the object when dragged outward, whatever the rotation.
+
+The cursor stays the same until you release the mouse, even if the pointer passes over another object or a panel while you drag. Rotating and panning work the same way.
 
 ### Rotating an Object
 
@@ -408,6 +461,8 @@ When a G-code file is loaded for preview (from the File Browser or Import G-code
 - **Solid lines** = cut moves (pen down)
 
 By default, cut moves are drawn in the colours of the original SVG paths, which terraForge records in comments when it generates G-code — useful for checking layer and colour ordering. G-code itself has no colour, though: a plotter draws a whole file with whichever pen is loaded. To see the toolpath as it will actually be drawn, turn off the palette button on the G-code row in the Properties panel. Cut moves are then drawn in one colour: blue, or the page's **pen colour** when a page template is shown (see [Paper and Pen Colours](#paper-and-pen-colours)).
+
+Cut moves are drawn at the width of the pen (0.5 mm unless you change it), so you can judge how dense the plot will look, or as thin hairlines. Both are set in the Properties panel (see [G-code Toolpath Properties](#g-code-toolpath-properties)).
 
 Click the toolpath to select it. A blue dashed bounding box appears. Press **Delete** or click the **✕** button on the toolpath to remove the preview.
 
@@ -506,7 +561,11 @@ Two buttons appear below the Scale input:
 
 ### Stroke Width
 
-The **Stroke width** field sets the canvas preview stroke thickness in mm. This affects how thick paths appear on screen only — it does **not** change G-code output. When the import belongs to a layer group, the new stroke width is applied to all other imports in that group automatically.
+**Stroke width** sets how thick the import's lines are drawn on the canvas. Set it to the width of your pen for a realistic preview. Drag the slider, which moves in finer steps at the thin end, or type any width from 0.01 to 100 mm. It changes how the import looks on screen only — it does **not** change G-code output.
+
+**Hairline preview** draws outlines and hatching as thin lines that stay the same width on screen at any zoom, instead of at the pen's width. Use it to check the geometry of dense drawings, where lines drawn at the real pen width run together. It does not change G-code output either.
+
+Both settings are shared: changing them on an import in a layer group applies them to the whole group, and changing them on an ungrouped import applies them to all ungrouped imports. Bitmap imports have the same controls, and their rendered drawing is previewed at this width.
 
 ### Stroke Outlines
 
@@ -540,6 +599,8 @@ Hatch lines are regenerated automatically when you scale the import so physical 
 
 When a G-code toolpath is selected on the canvas (loaded from the File Browser or via Import G-code), the Properties panel shows:
 
+![A G-code toolpath on the canvas, with its details and preview controls in the Properties panel](../docs/resources/27-toolpath-properties.png)
+
 | Field             | Description                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | **Filename**      | Source file name                                                                          |
@@ -547,10 +608,19 @@ When a G-code toolpath is selected on the canvas (loaded from the File Browser o
 | **Lines**         | Total G-code line count                                                                   |
 | **Feedrate**      | First `F` command in the file (mm/min)                                                    |
 | **Est. duration** | Estimated plot time (path length ÷ feedrate) — shown as `15 s`, `3 m 45 s`, or `1 h 22 m` |
+| **Opacity**       | How strongly the toolpath is drawn on the canvas                                          |
+| **Width**         | The pen width the cut moves are drawn at (0.5 mm by default)                              |
+| **Hairline**      | Draws the cut moves as thin lines of constant on-screen width instead                     |
+
+**Opacity**, **Width** and **Hairline** change the preview only, and last until terraForge is closed. Rapid moves are always thin dashes.
+
+To read the G-code itself, click the **file icon** on the toolpath's row. A read-only text view of the file opens. A file on your computer is read from disk, and a file on the machine is fetched from the controller. Use **Download** to save a copy, and **Close** (or **Escape**) to close it.
+
+![The G-code text view](../docs/resources/28-gcode-text-preview.png)
 
 ### Per-Path Controls
 
-Expand an import (![collapsed](../docs/resources/chevron-right.PNG)) to see its paths. The view adapts depending on whether the source SVG contained detectable sub-layers:
+Expand an import (![collapsed](../docs/resources/chevron-right.png)) to see its paths. The view adapts depending on whether the source SVG contained detectable sub-layers:
 
 At the top of an expanded import, use **By Layer** / **By Colour** to switch between source-layer organisation and colour-based organisation.
 
@@ -594,7 +664,7 @@ Example: if a path is set to 7 passes, then its layer is set to 2 passes, that p
 
 Paths are organised under their source layer. Each **layer row** shows:
 
-- ![collapsed](../docs/resources/chevron-right.PNG) / ![expanded](../docs/resources/chevron-down.png) — expand/collapse the paths within that layer (collapsed by default)
+- ![collapsed](../docs/resources/chevron-right.png) / ![expanded](../docs/resources/chevron-down.png) — expand/collapse the paths within that layer (collapsed by default)
 - ![visible](../docs/resources/eye.png) / ![hidden](../docs/resources/eye-off.png) — toggle visibility for **all paths in the layer**. Layers that were hidden in the source SVG start in the hidden state.
 - **Name** — the layer label (from `inkscape:label`, the element `id`, or a positional fallback)
 - **Np** — number of paths in the layer
@@ -892,7 +962,8 @@ During G-code generation, whenever the plotter travels more than 15 mm (rapid), 
 
 | Option                                     | Description                                                                               |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| **Upload to SD card**                      | Upload the generated file to the machine SD card root after generation                    |
+| **Upload to SD card**                      | Upload the generated file to the machine SD card after generation                         |
+| **Create folder for split files**          | Upload split output into a folder named after the job instead of the SD card root         |
 | **Save to computer**                       | Open a native save dialog after generation                                                |
 | **Split output into separate files**       | Master enable/disable for the split-output radio choices below                            |
 | **Export one file per SVG layer**          | Generate a separate G-code file for each detected source SVG layer                        |
@@ -905,6 +976,7 @@ During G-code generation, whenever the plotter travels more than 15 mm (rapid), 
 - When not connected, the upload option shows _"(not connected — will be skipped)"_ but remains selectable to pre-configure your preference.
 - The split-output modes are mutually exclusive radio choices under the **Split output into separate files** master checkbox.
 - **Export separate hatch files per colour** is only available when **Export one file per colour group** is selected.
+- **Create folder for split files** is on by default, and can only be used when the output is split and uploaded. The files of a job called `logo` go into `/logo/` on the SD card, so the files of one job stay together. The folder is created if it isn't there yet. A single file (no split) is always uploaded to the SD card root.
 - Every file of a split job gets a name of its own. If two would share one — two layer groups with the same name, say — the later file gets a number: `Black.gcode`, `Black_2.gcode` (`Black_opt.gcode`, `Black_2_opt.gcode` for optimised output).
 - Per-colour files are named after the colour: a separated bitmap ink's name (`color_cyan.gcode`), a basic colour's name (`color_red.gcode`), or otherwise its hex code (`color_hex-3a6aaa.gcode`). If two different colours would get the same name, each name has its hex code added.
 
@@ -949,6 +1021,16 @@ Example header:
 ; Generated: 2026-05-10 14:32:05
 ```
 
+After the header, a few more comments record what path processing did: how many subpaths went in and came out, the pen-up travel distance before and after optimisation, and how long sorting and joining took. Use them to see how much optimisation saved.
+
+```gcode
+; -- Optimised path (98 subpaths) -----------
+; Subpaths : 120 in, 98 out
+; Travel   : 5321.4 mm -> 1204.8 mm (77.4% less)
+; Sort     : 12 ms, 40 reversed
+; Join     : 3 ms, 22 merged
+```
+
 ### Cancelling Generation
 
 While generation is running, a progress notification appears. Click the **✕** on the notification to cancel. The worker stops immediately.
@@ -976,6 +1058,11 @@ The left panel contains two collapsible sections: **INTERNAL** (FluidNC internal
 - **↑ button** — go up one directory level.
 - **Breadcrumb links** — click any segment to jump directly to that path.
 - **↻ button** — refresh the current directory listing.
+- **New folder button** (SD card) — creates a folder in the current directory. A name can't contain `\ / : * ? " < > |`, or match something already there. Not available over a USB serial connection.
+
+![The New Folder dialog](../docs/resources/29-sd-new-folder.png)
+
+While a job is running, the listings are not refreshed. The last listing stays on screen with **Paused during job** in the section header, and refreshes once the job ends. Asking some FluidNC versions for a file listing during a job can drop the connection, and the job with it.
 
 ### File Operations
 
@@ -988,6 +1075,8 @@ For each file in the listing:
 | **🔍 button** (G-code files) | Load toolpath preview onto the canvas                            |
 | **↓ button**                 | Download file to local disk                                      |
 | **✕ button**                 | Delete file from the machine                                     |
+
+On a folder row, the **✕ button** deletes the folder and everything in it, after asking you to confirm.
 
 ![File Browser panel with action buttons](../docs/resources/16-file-row-buttons.png)
 
@@ -1035,6 +1124,29 @@ Click **▶ Start job**. Button is disabled unless a valid G-code file is select
 - **SD card file** — runs immediately via the FluidNC `/run` endpoint.
 - **Local file (🖥)** — uploads to the SD card root first, then runs. Upload progress is shown in the notification stack.
 
+### Scheduling a Job
+
+To start a job later — overnight, say, or once the ink has dried — click the **clock button** beside **Start job**. Choose when it should start:
+
+- **At** — a time of day. If that time has already passed today, the job starts at that time tomorrow.
+- **In** — after a delay, in hours and minutes.
+
+The dialog shows when the job will start and counts down to it. Click **Schedule** to confirm.
+
+![The Schedule Job dialog](../docs/resources/25-schedule-dialog.png)
+
+A file on your computer is uploaded to the SD card straight away, so if the upload fails you find out while you are still at the machine. While the job waits, the **Start job** button is replaced by the job's name, its start time and a countdown. Click **✕** there to cancel the scheduled start.
+
+![The Job panel while a scheduled job waits](../docs/resources/26-scheduled-job.png)
+
+At the start time, terraForge checks that the machine is connected and **Idle** before starting. If it isn't — it was disconnected, another job is running, or it is in an alarm state — the job is not started, and a notification says why.
+
+Things to know:
+
+- terraForge must stay open, and the computer awake, until the job starts. terraForge keeps the computer from going to sleep on its own while a job waits, but closing terraForge, or putting the computer to sleep or shutting it down, means the job won't start as scheduled.
+- If the computer was asleep at the start time and wakes up more than a minute late, terraForge asks whether to **Start now** or not to start it.
+- Only one job can be scheduled at a time, and it isn't kept when terraForge closes.
+
 ### During a Job
 
 ![Job panel during a running job](../docs/resources/18-job-running.png)
@@ -1065,7 +1177,7 @@ Click **Jog** in the toolbar to open the jog panel. The panel floats as an overl
 
 ### Step Size
 
-Select a step increment: **0.1 / 1 / 10 / 100** mm. The active step is highlighted red.
+Select a step increment: **0.1 / 1 / 10 / 100** mm, or **0.01 / 0.1 / 1 / 10** in when the workspace is set to inches. The active step is highlighted red.
 
 ### Postion
 
@@ -1079,17 +1191,30 @@ Select a step increment: **0.1 / 1 / 10 / 100** mm. The active step is highlight
 - **Solenoid pen type:** Z+ sends the configured `penUpCommand`; Z− sends `penDownCommand`.
 - **Servo / Stepper pen type:** Uses incremental jog commands (`$J=G91 G21 Z±dist F{feedrate}`).
 
+### Zero Z
+
+The **Zero Z** button beside the pen buttons sets the pen's current height as Z0 (`G10 L20 P1 Z0`). Lower the pen until it just touches the paper, then click it. It is not available for solenoid pens.
+
+If the profile has a **Puck height** (see [Machine Configuration](#3-first-time-setup--machine-configuration)), Zero Z can also zero on a puck: a block of known height that the pen touches instead of the paper. That way the pen never has to press on the paper itself. Zero Z then has two parts:
+
+- The main part zeroes Z, and shows the Z value it will set: `0` on the paper, or the puck height on a puck.
+- The **▾** part opens a menu to choose **Zero on paper (Z0)** or **Zero on puck**.
+
+On a puck, the current Z is set to the puck height (`G10 L20 P1 Z<height>`, or a negative height if the profile inverts the jog Z direction), so the paper is still at Z0. The choice is remembered for each machine.
+
+![The Zero Z menu for a machine with a puck height](../docs/resources/32-zero-z-puck.png)
+
 ### Feedrate
 
 The **Feedrate mm/min** input controls the speed for all jog moves. Default is 3000 mm/min.
 
 ### Homing
 
-Click **Home ($H)** in the jog panel (or the **Home** button in the main toolbar) to run the FluidNC homing cycle. Make sure the bed is clear before homing.
+Click **Run Homing** in the jog panel (or the **Home** button in the main toolbar) to run the FluidNC homing cycle (`$H`). Make sure the bed is clear before homing.
 
 ### Set Zero
 
-Click **Set Zero** in the jog panel to declare the current machine position as the work-coordinate zero (`G10 L20 P1 X0 Y0 Z0`). This is equivalent to "set work position to 0" without physically moving.
+Click **Set Zero** in the jog panel to make the current position X0 Y0 in work coordinates (`G10 L20 P1 X0 Y0`), without moving the machine. Z is not changed; use [Zero Z](#zero-z) for that.
 
 ### Closing the Jog Panel
 
@@ -1111,6 +1236,12 @@ All messages from FluidNC arrive here in real time:
 - Serial data (same stream behaviour)
 - Commands echoed as `> command`
 - terraForge system messages in `[terraForge] …` format
+
+The log follows new output while it is scrolled to the bottom. Scroll up to read earlier lines and the log stays where you put it. Click **Jump to latest** to go back to the newest output and follow it again.
+
+![The console scrolled up, with the Jump to latest button](../docs/resources/30-console-history.png)
+
+The console keeps the most recent 500 lines by default. To keep more or fewer, change **Console history** in [Application Configuration](#application-configuration).
 
 ### Sending Commands
 
@@ -1153,6 +1284,14 @@ The **⚠ Restart FW** button appears in the console header when connected. Use 
 ### Homing
 
 Click **Home** in the toolbar (disabled when not connected) to send `$H` and run the FluidNC homing cycle. The machine moves to its home switches. Make sure the bed is clear before homing.
+
+### Copying and Saving the Console
+
+- **Copy** (in the console header) copies the whole log to the clipboard.
+- **Export** saves the whole log as a `.txt` file.
+- To copy part of the log, click in it and select text with the mouse. While the log has focus, **Ctrl+A** selects all of its text and **Ctrl+C** copies the selection, instead of acting on the canvas.
+
+This is useful for sharing the output in a bug report.
 
 ### Clear Console
 
@@ -1254,7 +1393,7 @@ A page template overlays a paper-size boundary on the canvas as a visual guide f
 Available options per template:
 
 - **Landscape** — swap width and height.
-- **Margin** — add an inset boundary inside the page outline.
+- **Margin** — add an inset boundary inside the page outline. The band between the page edge and the margin is shaded, so you can see where G-code will be clipped.
 
 **Page clip:** When a page template is active, G-code output can be clipped to the printable area (page minus margin) instead of the full machine bed.
 
@@ -1298,7 +1437,9 @@ Paths that keep their own SVG colours (with **Show imported SVG colours on canva
 | `Delete` / `Backspace` | Delete selected import or toolpath             |
 | `Escape`               | Deselect everything                            |
 
-> **Note:** Shortcuts are inactive when the cursor is in a text input.
+> **Note:** Shortcuts are inactive when the cursor is in a text input. When the console log has focus, **Ctrl+A** and **Ctrl+C** select and copy its text instead.
+
+**In dialogs:** **Enter** confirms and **Escape** cancels. **Tab** moves between the dialog's controls only, and canvas shortcuts don't act on the canvas behind it while a dialog is open.
 
 ---
 

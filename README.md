@@ -27,13 +27,15 @@ Import SVG and PDF artwork, position it on the machine bed, generate optimised G
 
 ### Canvas
 
-- Bed grid with 10 mm / 50 mm gridlines, origin marker, and rulers
+- Bed grid with 10 mm / 50 mm gridlines (toggleable), origin marker, and rulers
+- Work in millimetres or inches (right-click a ruler to switch); G-code is always written in mm
 - Move, scale (8-handle bounding box), and rotate imports; aspect-ratio lock
 - Fit-to-bed and 1:1 scale shortcuts
 - Zoom (scroll wheel, keyboard), pan (Space+drag, middle-mouse), fit-to-view
 - Multi-select (Ctrl+A), undo/redo (50 steps), copy/paste
 - Live plot progress overlay — completed cuts in red, rapids in orange
-- Pen position crosshair tracking work coordinates in real time
+- Pen position crosshair tracking work coordinates in real time, showing whether the pen is commanded up or down
+- Preview lines at your pen's real width (0.01–100 mm) or as hairlines, for imports and G-code toolpaths
 
 ### G-code Generation
 
@@ -42,7 +44,8 @@ Import SVG and PDF artwork, position it on the machine bed, generate optimised G
 - **Nearest-neighbour path optimisation** — minimises total rapid travel
 - **Path joining** (experimental) — merges near-touching strokes within a configurable tolerance
 - Per-layer G-code output for multi-pen / multi-colour workflows
-- Upload directly to machine SD card after generation, save to disk, or both
+- Upload directly to machine SD card after generation (split jobs into their own folder), save to disk, or both
+- **Bed mesh compensation** (experimental) — a step-by-step wizard probes a grid of points, and generated G-code follows an uneven bed
 - Generation preferences persisted in `localStorage`
 
 ### Machine Connection
@@ -51,12 +54,13 @@ Import SVG and PDF artwork, position it on the machine bed, generate optimised G
 - **USB serial** (115200 baud)
 - Auto-reconnect with exponential back-off (3 s → 60 s cap)
 - Real-time status: machine state, work position, firmware version
-- Multiple named machine configuration profiles with import/export
+- Multiple named machine configuration profiles with import/export; the last active machine is selected at launch
 
 ### File Browser
 
 - Browse FluidNC internal flash and SD card
-- Upload, download, delete, run, and G-code-preview files
+- Upload, download, delete, run, and G-code-preview files; view a file's G-code as text
+- Create and delete folders on the SD card
 - Click a row to queue it as the next job
 
 ### Job Control
@@ -64,16 +68,17 @@ Import SVG and PDF artwork, position it on the machine bed, generate optimised G
 - Start, pause, resume, and abort jobs
 - Progress bar with line number and percentage
 - Local files auto-uploaded to SD before running
+- Schedule a job to start at a time of day or after a delay
 
 ### Jog Controls
 
 - Floating, draggable jog panel
 - X/Y/Z axes, configurable step (0.1 / 1 / 10 / 100 mm) and feedrate
-- Go-to-origin, homing (`$H`), and set-zero (`G10 L20 P1`)
+- Go-to-origin, homing (`$H`), set-zero (`G10 L20 P1`), and Zero Z on the paper or on a puck of known height
 
 ### Other
 
-- Console with real-time FluidNC output, command input, alarm clear (`$X`), and firmware restart
+- Console with real-time FluidNC output, command input, alarm clear (`$X`), firmware restart, and copy / export of the log
 - Background task toasts (progress, cancel, errors)
 - Layer groups for multi-pen workflows
 - Page template overlays (A2–A6, Letter, Legal, Tabloid) with margin and page-clip support, and paper and pen colours for a realistic plot preview

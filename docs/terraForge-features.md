@@ -28,7 +28,13 @@
 ### Canvas Display
 
 - [x] Bed grid based on machine config dimensions
-- [x] 10 mm minor gridlines, 50 mm major gridlines
+- [x] 10 mm minor gridlines, 50 mm major gridlines (1 in lines with a major every 6 in when the display unit is inches)
+- [x] **Grid toggle** — show/hide grid button beside the page template controls in the toolbar; persisted in the app config store (`showGrid`, default on)
+- [x] **Display unit (mm / inches)** — app-wide, set in **Application Configuration → Units** or by right-clicking a ruler (the ruler corner shows the unit); rulers, grid, Properties panel, page margin, renderer fields, G-code options, jog panel and position readout follow it; everything is still stored, and G-code written, in mm, converted only where a length is shown or typed (`LengthInput`, readout formatters); the Machine Configuration dialog stays in mm
+- [x] **Gesture cursors held until release** — a rotate, resize or pan keeps its cursor over the whole window until the mouse is released (`useGestureCursor`); the rotate cursor takes the theme's text colour over a halo of the opposite one; resize cursors turn with a single import's rotation (a group resizes against its upright box, so its cursor is unturned)
+- [x] **Rotated resize follows the handle** — a single import's scale drag is turned back by its rotation before it is matched against the handle direction, so pulling a handle outward always grows the import
+- [x] **New imports placed for the origin** — `initialImportPosition` puts a new SVG or bitmap import in the origin's corner, or centred on the bed for a centre origin
+- [x] **Page placement matches the G-code clip** — `pageOffsetMM` places the page outline, paper fill and page-alignment targets where `resolvePageClipRect` clips G-code, for all five origins (centred on the bed for a centre origin)
 - [x] Origin marker (red dot at 0,0 in canvas coordinates, coloured red on ruler and bed)
 - [x] Bed dimension label
 - [x] `vectorEffect="non-scaling-stroke"` — stroke width stays consistent across scales
@@ -63,6 +69,9 @@
 - [x] **Path joining (experimental)** — "Join nearby paths" checkbox with configurable tolerance (default 0.2 mm); applied after NN sort when both options are enabled; merges consecutive subpaths whose endpoint→startpoint distance is within tolerance, eliminating the pen-up/rapid-travel/pen-down cycle between nearly-touching strokes; join flag and tolerance reported in G-code header
 - [x] **Plot points (circles)** — optional import-level toggle that emits a single pen tap at the geometric centre of each source circle, intended for stippling workflows where circles represent dots; this is additive to normal circle processing, so stroke outlines and fill/hatch output are still generated when enabled
 - [x] **Multiple passes per path** — each `SvgPath` / `VectorObject` carries `passCount` and `passMode` (`repeat`, `backtrack`, `penLift`); the worker expands clipped subpaths according to pass settings before ordering/joining so multi-pass behavior is reflected in generated G-code
+- [x] **Optimiser stats** — path processing records subpaths in/out, pen-up travel before and after, and sort/join (and weed border / blade compensation) timings; written into the G-code as comments after the header. Long jobs log each stage's progress (throttled, with rate and ETA), skipped objects and ambiguous layer remaps to the developer console; layer remapping uses a grid lookup and can be cancelled
+- [x] **(EXPERIMENTAL) Bed mesh compensation** — when the active machine has a valid mesh and compensation enabled, drawing moves are split at mesh grid boundaries and the bilinearly interpolated Z offset is added to the pen-down height (`JobWriter`); needs pen-up and pen-down commands that both carry a Z word (`supportsBedMeshZCompensation`)
+- [x] **Split uploads in a job folder** — "Create folder for split files" under Upload to SD card (on by default; enabled only when output is split and uploaded) uploads split files into `/<job name>/`, creating it and any parents first; FluidNC 4.x creates folders with WebDAV `MKCOL`, 3.x with the `/upload` `createdir` action
 - [x] **Smart save filename** — default filename is derived from the import name(s) from the Properties panel; single import uses its name directly; multiple imports appends `+N` (e.g. `logo+1.gcode`); optimised jobs append `_opt` (e.g. `logo_opt.gcode`, `logo+1_opt.gcode`)
 
 ### G-code Preview
@@ -70,6 +79,8 @@
 - [x] Fetch and parse `.gcode`/`.nc` files from the file browser
 - [x] Toolpath overlay on canvas — rapids in grey dashed, cuts in the source SVG colours recorded in the G-code's comments, or (palette toggle off) in one colour: blue, or the page's pen colour when a page template is shown
 - [x] Bounding box highlight when toolpath selected
+- [x] **Toolpath pen width** — cuts drawn at a settable pen width (default 0.5 mm) or as a 1 px hairline, from compact Width / Hairline rows in the toolpath's Properties section; session only, like opacity; rapids stay thin dashes
+- [x] **G-code text preview dialog** — the file icon on the toolpath row opens a read-only, wrapping text view of the file with Download and Close buttons and a loading skeleton; local files are read from disk, SD/internal files fetched from the machine
 - [x] Delete toolpath with Delete key or × button
 - [x] Correct Y-axis flip (machine origin at bottom-left)
 
@@ -106,6 +117,10 @@
 - [x] **Config files written safely** — `machine-configs.json`, `app-config.json` and `page-sizes.json` are written to a temporary file and renamed into place, one write at a time; a file that cannot be parsed is set aside as `<name>.<timestamp>.bak` rather than overwritten with defaults
 - [x] **Ink service stations per machine** — `MachineConfig.inkServiceStations` (defaults apply when absent); edited under Machine Configurations → Paint/Ink Stations, saveable while connected; the pre-existing app-wide list is copied into each machine config on first run
 - [x] Settings dialog tabbed sections — reusable tab header with **Machine Configurations** and **Application Configuration** sections
+- [x] **Active machine remembered** — `activeConfigId` is kept in local storage and restored at launch while that machine still exists, falling back to the first config otherwise; **Set as Active** is disabled (with a tooltip) when the selected machine is already active
+- [x] **Puck height** — optional "Puck height (mm)" for servo and stepper pens, kept only when positive; enables Zero Z on a puck in the jog panel
+- [x] **(EXPERIMENTAL) Bed mesh calibration wizard** — **Bed Mesh Compensation → Configure Mesh** in a machine profile; four steps (grid: name and 2–32 × 2–32 points; origin: home automatically or manually, with a check on where X0 Y0 sits after homing; probe: lower the pen to the bed and record each point, offsets relative to the first; review: heat map and offset table, Save / Save and enable / Discard); Stop (feed hold, then reset) while moving; needs this machine connected and Z-based pen commands; the mesh is stored in the machine profile with an **Enable bed mesh compensation** toggle
+- [x] **Application Configuration sections** — Units, G-code Pass Settings, Logging, Console, Canvas, Vinyl Cutting Mode, Bitmap Import, Paint/Ink Brush Mode, Renderer Plugins
 - [x] App-level pass override toggle — **Application Configuration → G-code Pass Settings** includes "Enable per-path pass overrides in the Properties panel"; persisted in `terraforge-app-config`; default is off (layer/colour pass controls only)
 
 ### File Browser
@@ -117,6 +132,8 @@
 - [x] Upload any file type (unrestricted native dialog)
 - [x] Download file (save to local disk) — G-code files use a `.gcode`/`.nc`/`.cnc`-filtered save dialog; all other file types use an unfiltered save dialog
 - [x] Delete file
+- [x] **Create and delete folders on the SD card** — New folder button in the SD pane's path bar and a delete button on folder rows; names are checked before the machine is asked; each change is confirmed by listing the parent again; FluidNC 4.x uses WebDAV (`MKCOL` / `DELETE` on `/sd/...`), 3.x the `/upload` actions; over serial, delete uses `$SD/Delete` and create is unavailable
+- [x] **No listing during a job** — panes hold back listings while the machine is running, held or at an open door, keep the last listing with "Paused during job" in the header, and list again when the job ends; the FluidNC client also refuses listings in those states; the File Browser is hidden rather than unmounted when collapsed
 - [x] Run file on machine immediately via ▶ button per file row
 - [x] Click file row to select it as the queued job file (highlighted in blue); clicking again deselects
 - [x] G-code preview button on `.gcode`/`.nc` files — loads toolpath overlay on canvas
@@ -138,16 +155,18 @@
 - [x] Job progress bar (line number / total lines, from FluidNC status)
 - [x] Indeterminate progress animation when line total unavailable
 - [x] Running / Paused state labels
+- [x] **Scheduled start** — clock button beside Start job opens a dialog to start the selected file at a time of day or after a delay; a local file is uploaded straight away; while waiting, the Start button gives way to the job's name, start time, a live countdown and a cancel button. The timer lives in the main process (`jobScheduler.ts`), armed for at most 15 s at a time and re-read against the wall clock, and on wake; idle sleep is blocked while a job waits. At the start time the machine must be connected and Idle — over Wi-Fi it is asked for status (`?` over the WebSocket) first — otherwise the start is skipped with an error notification. A start missed by more than a minute is held and the user asked whether to start it now. One job at a time; not persisted across restarts
 
 ### Jog Controls
 
 - [x] X+, X-, Y+, Y- jog buttons
 - [x] Z+, Z- jog buttons (pen up/down for servo/stepper use `$J=G91 G21 Z±N F<rate>` — same jog protocol as X/Y; solenoid pen type sends configured pen command)
-- [x] Step size selector: 0.1 / 1 / 10 / 100 mm
+- [x] Step size selector: 0.1 / 1 / 10 / 100 mm (0.01 / 0.1 / 1 / 10 in when the display unit is inches)
 - [x] Configurable feedrate input
 - [x] Go-to-origin button (G0 X0 Y0)
 - [x] **Run Homing button in Jog panel** — sends `$H` to trigger the FluidNC homing cycle
-- [x] **Set Zero button in Jog panel** — sends `G10 L20 P1 X0 Y0 Z0` to declare current position as work-coordinate zero
+- [x] **Set Zero button in Jog panel** — sends `G10 L20 P1 X0 Y0` to make the current position X0 Y0 (Z unaffected)
+- [x] **Zero Z** — sets the current Z as Z0 (`G10 L20 P1 Z0`); disabled for solenoid pens. Once the machine has a puck height it becomes a split button: the main part zeroes in the selected mode and shows the Z it will set ("0" on paper, the puck height on a puck); the menu switches between **Zero on paper (Z0)** and **Zero on puck**. On a puck it sends `G10 L20 P1 Z<height>`, negated when jog Z is inverted. The mode is remembered per machine in local storage, not in the machine config
 - [x] Jog panel shown/hidden via toolbar toggle
 - [x] Homing cycle button (`$H`) in main toolbar — disabled when not connected
 - [x] Floating draggable jog panel — jog panel opens as a fixed-position overlay; drag handle at the top allows repositioning anywhere on screen; last position preserved within the session
@@ -213,10 +232,11 @@
 - [x] **Rotation controls** — numeric angle input in Properties panel; CCW / CW shortcut buttons; ±5° / ±15° / ±45° preset buttons; configurable step-size flyout; rotation snaps to the nearest 0° / 45° / 90° / 135° / 180° / 225° / 270° / 315° preset when within 3° of one
 - [x] **Position (X/Y) inputs** — explicit mm coordinate inputs in Properties panel, clamped to bed bounds; synced with canvas drag
 - [x] **Template-aware alignment controls** — alignment buttons can target either the full machine bed (default) or, when a page template is active, the page boundary / margin boundary; the Properties panel includes an "Align to template" checkbox plus Page/Margin radio selector
-- [x] **Stroke width per import** — configurable pen stroke width in mm; when the import belongs to a layer group the new stroke width is synced across all imports in that group automatically
+- [x] **Stroke width per import** — configurable pen stroke width, 0.01–100 mm, on a log-scale slider (0.03–20 mm) with a typed field for the full range; 0 is not accepted; when the import belongs to a layer group the new stroke width is synced across all imports in that group automatically (ungrouped imports share one value); bitmap imports show the control too
+- [x] **Hairline preview** — switch under Stroke width draws outlines and hatching as a 1 px line of constant on-screen width; shared like stroke width; preview only
 - [x] **Centre marker toggle** — checkbox shows/hides a crosshair (+) at the geometric centre of the selected import or toolpath; rendered at screen-constant size so it stays visible at any zoom
 - [x] **Hatch fill controls** — per-import enable/disable checkbox; configurable spacing (mm) and angle (degrees); hatch lines are auto-regenerated when the import is scaled so physical spacing is preserved; hatch paths are included in G-code output as ordinary strokes
-- [x] **G-code toolpath properties** — when a toolpath is selected the Properties panel shows: filename, file size (B / KB / MB), total line count, feedrate extracted from the first `F` word, and estimated job duration (see Estimated job time below)
+- [x] **G-code toolpath properties** — when a toolpath is selected the Properties panel shows: filename, file size (B / KB / MB), total line count, feedrate extracted from the first `F` word, and estimated job duration (see Estimated job time below), plus Opacity, Width and Hairline preview controls
 
 ### Layer Groups
 
@@ -249,6 +269,7 @@
 
 - [x] Built-in page sizes: A2, A3, A4, A5, A6, Letter, Legal, Tabloid — loaded from `~/.config/terraForge/page-sizes.json` with built-in defaults
 - [x] Page template overlay on canvas — shows the selected paper boundary as a visual reference for print-size artwork; overlay is non-interactive and renders below imports
+- [x] **Visible page margin** — the band between the page edge and the margin is tinted, and the page and margin outlines are drawn more strongly, so it is clear where G-code will be clipped
 - [x] "Open page sizes file" shortcut in menu opens the JSON config file for user customisation
 - [x] **Paper and pen colours** — a page template has a paper colour (default white; presets for cream, kraft, grey, black) filled beneath imports on the canvas, and a pen colour (default black) used to preview SVG paths, single-colour bitmaps and an uncoloured G-code toolpath; selection shown by shading the pen colour; colour separation unmixes inks against the paper colour
 - [x] **Pen-width preview** — SVG and bitmap strokes drawn at the pen's real width (the import's stroke width), so zoomed-out previews show true plot density
@@ -313,7 +334,7 @@
 - [ ] **Serial streaming** — streaming G-code line-by-line over USB serial is not implemented; current serial API only sends individual commands
 - [ ] **Bluetooth connection** — FluidNC supports Bluetooth; `MachineConfig.connection` type could be extended to `"wifi" | "usb" | "bluetooth"`
 - [x] **Homing sequence button** (`$H`) — in main toolbar, disabled when not connected
-- [ ] **Probe / touch-off**
+- [ ] **Probe / touch-off** — no probe input support; manual alternatives are Zero Z on a puck and the bed mesh wizard's manual probing
 - [x] **Alarm clear** (`$X`) — clicking the pulsing ALARM badge in the console header sends `$X`
 
 ### Job Control
@@ -326,7 +347,7 @@
 
 - [x] **Download save dialog** — G-code files use a filtered dialog; non-G-code files use an unfiltered dialog
 - [ ] **Rename file on machine**
-- [ ] **Create directory**
+- [x] **Create directory** — see File Browser above
 
 ### UX / Polish
 
@@ -335,6 +356,7 @@
 - [ ] **Recent files list**
 - [x] **Notifications for completed/cancelled/failed tasks** — toast stack with auto-dismiss for completed/cancelled (8 s) and persistent display for errors
 - [x] **Error detail in task toasts** — errored tasks show the error string as a second line below the label
+- [x] **Modal keyboard and focus handling** — `useModalFocus` moves focus into each dialog on open (a `data-autofocus` target, else the first tabbable element), traps Tab, stops keys reaching window shortcuts, and returns focus to the opener on close; Enter confirms and Escape cancels, and Enter on a focused button leaves activation to that button
 - [x] **Dark / light theme toggle** — Moon / Sun icon button in the toolbar; `useThemeStore` with `toggleTheme()` / `setTheme()`; applies `dark` / `light` class to `<html>` element immediately; persisted across sessions in `localStorage` under `terraforge-theme`
 - [x] **Zoom-to-fit** button (⊡) in canvas overlay centres and scales the bed to fill the viewport; Ctrl+0 keyboard shortcut; button highlights red when actively fitted; re-fits automatically on window resize
 - [ ] **Print / export canvas as image**
