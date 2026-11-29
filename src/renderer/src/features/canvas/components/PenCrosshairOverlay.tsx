@@ -1,12 +1,25 @@
 import { useRef } from "react";
 import { Crosshair } from "lucide-react";
 import { MM_TO_PX, PAD } from "../constants";
+import { penStateFromStatus, type PenState } from "../utils/penState";
 
 interface MachineStatusLike {
   raw?: string;
   wpos?: { x: number; y: number; z: number };
   mpos: { x: number; y: number; z: number };
+  spindleSpeed?: number;
 }
+
+/**
+ * Look of the crosshair per commanded pen state. Pen down adds a filled
+ * centre dot as well as changing colour, so the two states differ by shape
+ * and not by red/green alone. Unknown is neutral, so it never reads as up.
+ */
+const PEN_STATE_STYLE: Record<PenState, { color: string; glow: string; label: string }> = {
+  up: { color: "#22c55e", glow: "#15803d", label: "Pen position: pen raised (commanded)" },
+  down: { color: "#ef4444", glow: "#b91c1c", label: "Pen position: pen lowered (commanded)" },
+  unknown: { color: "#94a3b8", glow: "#334155", label: "Pen position: pen up/down not known" },
+};
 
 interface PenCrosshairOverlayProps {
   connected: boolean;
@@ -18,6 +31,9 @@ interface PenCrosshairOverlayProps {
   isBottom: boolean;
   bedW: number;
   bedH: number;
+  /** The active machine's pen commands, used to tell up from down. */
+  penUpCommand?: string;
+  penDownCommand?: string;
 }
 
 export function PenCrosshairOverlay({
@@ -30,6 +46,8 @@ export function PenCrosshairOverlay({
   isBottom,
   bedW,
   bedH,
+  penUpCommand = "",
+  penDownCommand = "",
 }: PenCrosshairOverlayProps) {
   const penWcoRef = useRef({ x: 0, y: 0, z: 0 });
 
@@ -66,11 +84,17 @@ export function PenCrosshairOverlay({
       ? PAD + (bedH - penY) * MM_TO_PX
       : PAD + penY * MM_TO_PX;
 
+  const penState = penStateFromStatus({ penUpCommand, penDownCommand }, machineStatus);
+  const look = PEN_STATE_STYLE[penState];
+
   const sx = vp.panX + svgX * vp.zoom;
   const sy = vp.panY + svgY * vp.zoom;
 
   return (
     <div
+      role="img"
+      aria-label={look.label}
+      data-pen-state={penState}
       style={{
         position: "absolute",
         left: sx,
@@ -78,12 +102,24 @@ export function PenCrosshairOverlay({
         transform: "translate(-50%, -50%)",
         pointerEvents: "none",
         zIndex: 5,
-        color: "#22c55e",
+        color: look.color,
         opacity: 0.9,
-        filter: "drop-shadow(0 0 3px #15803d)",
+        filter: `drop-shadow(0 0 3px ${look.glow})`,
+        lineHeight: 0,
       }}
     >
       <Crosshair size={24} strokeWidth={1.5} />
+      {penState === "down" && (
+        <svg
+          width={24}
+          height={24}
+          viewBox="0 0 24 24"
+          style={{ position: "absolute", inset: 0 }}
+          aria-hidden="true"
+        >
+          <circle cx={12} cy={12} r={4} fill="currentColor" />
+        </svg>
+      )}
     </div>
   );
 }

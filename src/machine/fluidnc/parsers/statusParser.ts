@@ -16,6 +16,8 @@ export function parseMachineStatus(raw: string, lastWco?: Xyz): MachineStatus {
   const wposMatch = raw.match(/WPos:([-\d.]+),([-\d.]+),([-\d.]+)/);
   const wcoMatch = raw.match(WCO_RE);
   const lnMatch = raw.match(/Ln:(\d+)(?:,(\d+))?/);
+  // FS:feed,spindle — sent instead of F:feed when the firmware has a spindle.
+  const fsMatch = raw.match(/FS:([-\d.]+),([-\d.]+)/);
 
   const stateStr = stateMatch?.[1] ?? "Unknown";
   const stateName = stateStr.split(":")[0];
@@ -51,7 +53,10 @@ export function parseMachineStatus(raw: string, lastWco?: Xyz): MachineStatus {
   const lineTotal =
     lnMatch?.[2] !== undefined ? parseInt(lnMatch[2], 10) : undefined;
 
-  return { raw, state, mpos, wpos, lineNum, lineTotal };
+  const feedRate = fsMatch ? +fsMatch[1] : undefined;
+  const spindleSpeed = fsMatch ? +fsMatch[2] : undefined;
+
+  return { raw, state, mpos, wpos, feedRate, spindleSpeed, lineNum, lineTotal };
 }
 
 /**

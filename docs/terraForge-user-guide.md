@@ -422,7 +422,19 @@ The overlay tracks the machine’s reported work position, projecting it onto th
 
 ### Pen Position Crosshair
 
-A green **✛ crosshair** tracks the machine’s current work position on the canvas whenever a connection is active — even when no job is running. It is WCO-corrected (work-coordinate offset applied) and renders at a fixed screen size so it stays visible at any zoom level.
+A **✛ crosshair** tracks the machine’s current work position on the canvas whenever a connection is active — even when no job is running. It is WCO-corrected (work-coordinate offset applied) and renders at a fixed screen size so it stays visible at any zoom level.
+
+Its look shows whether the machine has been told to hold the pen up or down:
+
+| Look | Meaning |
+|---|---|
+| Green crosshair | Pen raised |
+| Red crosshair with a filled centre dot | Pen lowered |
+| Grey crosshair | Pen up/down can't be worked out from this machine's pen commands |
+
+terraForge works this out by comparing the status report with the machine's **Pen Up** and **Pen Down** commands. Commands that move Z (servo, stepper, `G53` software solenoid) are read from the Z position, whichever way Z points: the crosshair shows lowered only when Z is at the pen-down height or within 0.2mm of it, and raised anywhere above that. `M3`/`M4` commands with different `S` values (hardware solenoid) are read from the reported spindle value. Commands it can't see in the status report — the same Z for both, `M5`, digital outputs such as `M62`/`M63`, macros — show grey.
+
+This is the **commanded** state, not the pen's physical position. FluidNC has no sensor on the pen, so a pen that is missing, zeroed too high, or stuck still shows as lowered. Use it as a guide, not as proof the pen is touching the paper.
 
 ---
 

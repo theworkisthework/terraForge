@@ -47,7 +47,8 @@ export function PlotCanvas() {
   // and the machine is running a job.
   usePlotProgress();
 
-  const geometry = usePlotCanvasGeometry(state.activeConfig());
+  const activeConfig = state.activeConfig();
+  const geometry = usePlotCanvasGeometry(activeConfig);
   const { bedW, bedH, origin, isBottom, isRight, isCenter, getBedY, getBedX } = geometry;
   const { bedXMin, bedXMax, bedYMin, bedYMax, canvasW, canvasH, fitInsets } = geometry;
 
@@ -204,6 +205,8 @@ export function PlotCanvas() {
         isBottom={isBottom}
         bedW={bedW}
         bedH={bedH}
+        penUpCommand={activeConfig?.penUpCommand}
+        penDownCommand={activeConfig?.penDownCommand}
       />
 
       <PlotCanvasControls
