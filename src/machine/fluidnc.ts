@@ -17,7 +17,7 @@ import {
   parseFirmwareProbeResponse,
   type FirmwareProbeInfo,
 } from "./fluidnc/parsers/firmwareParser";
-import { parseMachineStatus } from "./fluidnc/parsers/statusParser";
+import { createStatusParser } from "./fluidnc/parsers/statusParser";
 import {
   FluidNCHttpError,
   FluidNCRestClient,
@@ -120,6 +120,9 @@ export class FluidNCClient extends EventEmitter {
    * says a job is in progress.
    */
   private machineState: MachineStatus["state"] | null = null;
+  /** Shared by every route a status report arrives by, so all of them use
+   * the last work offset seen. */
+  private readonly parseStatus = createStatusParser();
   /** How long a listing waits for the first status report of a connection,
    * to learn whether a job is running, before going ahead regardless. */
   private static firstStatusWaitMs = 3000;
@@ -187,7 +190,7 @@ export class FluidNCClient extends EventEmitter {
   async getStatus(): Promise<MachineStatus> {
     const res = await this.restClient.get("/state");
     const text = await res.text();
-    return parseMachineStatus(text);
+    return this.parseStatus(text);
   }
 
   // ─── Commands ─────────────────────────────────────────────────────────────
@@ -202,7 +205,7 @@ export class FluidNCClient extends EventEmitter {
     for (const line of body.split("\n")) {
       const trimmed = line.trim();
       if (!/^<[^<>]+>$/.test(trimmed)) continue;
-      const status = parseMachineStatus(trimmed);
+      const status = this.parseStatus(trimmed);
       this.machineState = status.state;
       this.emit("status", status);
     }
@@ -1033,7 +1036,7 @@ export class FluidNCClient extends EventEmitter {
 
   private openWs(): void {
     openFluidNCWebSocket(this.getWsState(), {
-      parseStatus: parseMachineStatus,
+      parseStatus: this.parseStatus,
       emitConsole: (message) => this.emit("console", message),
       emitStatus: (status) => {
         this.machineState = status.state;

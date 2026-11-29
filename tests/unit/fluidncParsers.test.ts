@@ -4,7 +4,7 @@ import {
   parseRemoteFiles,
 } from "../../src/machine/fluidnc/parsers/fileParsers";
 import { parseFirmwareProbeResponse } from "../../src/machine/fluidnc/parsers/firmwareParser";
-import { parseMachineStatus } from "../../src/machine/fluidnc/parsers/statusParser";
+import { createStatusParser, parseMachineStatus } from "../../src/machine/fluidnc/parsers/statusParser";
 
 describe("FluidNC parser modules", () => {
   it("parses machine status with MPos only (WCO not present)", () => {
@@ -104,5 +104,31 @@ describe("FluidNC parser modules", () => {
     expect(() =>
       parseSdRemoteFiles("/", { status: "SD CARD READER FAILED" }),
     ).toThrow(/SD card/);
+  });
+});
+
+describe("createStatusParser", () => {
+  // FluidNC sends WCO only every 10–30 reports. Reported bug: with the work
+  // origin at MPos -20,-20, going to X0 Y0 read as X-20 Y-20 on most reports,
+  // because a report without WCO fell back to MPos.
+  it("keeps using the last WCO for reports that carry none", () => {
+    const parse = createStatusParser();
+    expect(parse("<Idle|MPos:-15.000,-15.000,3.000|FS:0,0|WCO:-20.000,-20.000,0.000>").wpos).toEqual({
+      x: 5,
+      y: 5,
+      z: 3,
+    });
+    expect(parse("<Idle|MPos:-20.000,-20.000,3.000|FS:0,0>").wpos).toEqual({ x: 0, y: 0, z: 3 });
+  });
+
+  it("follows a new WCO, as after Set Zero", () => {
+    const parse = createStatusParser();
+    parse("<Idle|MPos:0.000,0.000,0.000|WCO:-20.000,-20.000,0.000>");
+    parse("<Idle|MPos:10.000,10.000,0.000|WCO:10.000,10.000,0.000>");
+    expect(parse("<Idle|MPos:12.000,10.000,0.000>").wpos).toEqual({ x: 2, y: 0, z: 0 });
+  });
+
+  it("falls back to MPos until a WCO has been seen", () => {
+    expect(createStatusParser()("<Idle|MPos:1.000,2.000,3.000>").wpos).toEqual({ x: 1, y: 2, z: 3 });
   });
 });
