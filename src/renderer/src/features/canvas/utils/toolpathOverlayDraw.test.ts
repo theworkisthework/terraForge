@@ -193,3 +193,80 @@ describe("drawToolpathLayer plot progress", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("drawToolpathLayer line width", () => {
+  const toolpath = {
+    cutPaths: [new Float32Array([0, 0, 10, 10])],
+    rapidPaths: new Float32Array([10, 10, 20, 20]),
+  } as unknown as GcodeToolpath;
+  /** The line widths of the cut stroke, then the rapid stroke, at 4 screen px per mm. */
+  const widths = (options: { penWidthMM?: number; hairline?: boolean }) => {
+    const ctx = makeMockCtx();
+    const seen: number[] = [];
+    ctx.stroke.mockImplementation(() => seen.push(ctx.lineWidth));
+    drawToolpathLayer({
+      ctx: ctx as unknown as CanvasRenderingContext2D,
+      gcodeToolpath: toolpath,
+      toolpathSelected: false,
+      toolpathOpacity: 1,
+      ...options,
+      plotProgressCuts: null,
+      plotProgressRapids: null,
+      ppCutsCache: { text: "", path: null },
+      ppRapidsCache: { text: "", path: null },
+      transform: { a: 4, d: 4, e: 0, f: 0, sx: 2 },
+      physW: 1000,
+      physH: 1000,
+      vpZoom: 2,
+      bedXMin: 0,
+      bedXMax: 100,
+      bedYMin: 0,
+      bedYMax: 100,
+    });
+    return seen;
+  };
+
+  it("draws cuts at the pen's real width in mm, whatever the zoom", () => {
+    expect(widths({ penWidthMM: 1.2 })[0]).toBe(1.2);
+  });
+
+  it("defaults to the default stroke width", () => {
+    expect(widths({})[0]).toBe(0.5);
+  });
+
+  it("draws a hairline as one screen pixel", () => {
+    expect(widths({ penWidthMM: 3, hairline: true })[0]).toBe(1 / 4);
+  });
+
+  it("keeps rapids thin whatever the pen", () => {
+    expect(widths({ penWidthMM: 3 })[1]).toBe(0.5 / 4);
+  });
+});
+
+describe("drawToolpathLayer stroke shape", () => {
+  it("draws cuts with round ends and corners, like the pen's tip", () => {
+    const ctx = makeMockCtx() as MockCtx & { lineCap?: string; lineJoin?: string };
+    const seen: [string | undefined, string | undefined][] = [];
+    ctx.stroke.mockImplementation(() => seen.push([ctx.lineCap, ctx.lineJoin]));
+    drawToolpathLayer({
+      ctx: ctx as unknown as CanvasRenderingContext2D,
+      gcodeToolpath: { cutPaths: [new Float32Array([0, 0, 10, 0, 0, 1])], rapidPaths: new Float32Array(0) } as unknown as GcodeToolpath,
+      toolpathSelected: false,
+      toolpathOpacity: 1,
+      penWidthMM: 10,
+      plotProgressCuts: null,
+      plotProgressRapids: null,
+      ppCutsCache: { text: "", path: null },
+      ppRapidsCache: { text: "", path: null },
+      transform: { a: 1, d: 1, e: 0, f: 0, sx: 1 },
+      physW: 100,
+      physH: 100,
+      vpZoom: 1,
+      bedXMin: 0,
+      bedXMax: 100,
+      bedYMin: 0,
+      bedYMax: 100,
+    });
+    expect(seen).toEqual([["round", "round"]]);
+  });
+});

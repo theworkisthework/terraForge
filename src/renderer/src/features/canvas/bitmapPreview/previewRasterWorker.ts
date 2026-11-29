@@ -77,6 +77,10 @@ self.onmessage = (event: MessageEvent<RasterWorkerRequest>) => {
     // The pen's real width, in local units: the transform scales it with the
     // drawing, so a zoomed-out preview shows the coverage the plot will have.
     bigCtx.lineWidth = request.lineWidth;
+    // A pen's tip is round: square ends and mitred corners would draw spikes
+    // and corners the plot won't have, which show at broad widths.
+    bigCtx.lineCap = "round";
+    bigCtx.lineJoin = "round";
     bigCtx.globalCompositeOperation = request.blend;
     for (const layer of geometry.layers) {
       bigCtx.strokeStyle = request.mask ? "#ffffff" : (layer.color ?? request.color);

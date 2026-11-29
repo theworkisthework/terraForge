@@ -151,12 +151,16 @@ export function LayersPanelContent() {
                 visible={store.toolpathVisible}
                 colorized={store.toolpathColorized}
                 opacity={store.toolpathOpacity}
+                penWidthMM={store.toolpathPenWidthMM}
+                hairline={store.toolpathHairline}
                 isJobActive={derived.isJobActive}
                 fallbackFeedrate={derived.fallbackFeedrate}
                 onToggleSelected={() => store.selectToolpath(!toolpathSelected)}
                 onSetVisible={store.setToolpathVisible}
                 onSetColorized={store.setToolpathColorized}
                 onSetOpacity={store.setToolpathOpacity}
+                onSetPenWidthMM={store.setToolpathPenWidthMM}
+                onSetHairline={store.setToolpathHairline}
                 onClear={() => store.setGcodeToolpath(null)}
               />
             </>

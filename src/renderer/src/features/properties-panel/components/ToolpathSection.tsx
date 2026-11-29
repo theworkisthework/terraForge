@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -37,13 +37,120 @@ interface ToolpathSectionProps {
   visible: boolean;
   colorized: boolean;
   opacity: number;
+  /** Pen width the preview's cuts are drawn at, in mm. */
+  penWidthMM: number;
+  hairline: boolean;
   isJobActive: boolean;
   fallbackFeedrate: number;
   onToggleSelected: () => void;
   onSetVisible: (visible: boolean) => void;
   onSetColorized: (colorized: boolean) => void;
   onSetOpacity: (opacity: number) => void;
+  onSetPenWidthMM: (widthMM: number) => void;
+  onSetHairline: (hairline: boolean) => void;
   onClear: () => void;
+}
+
+/** The expanded toolpath's stats and preview display controls. */
+function ToolpathDetails({
+  toolpath,
+  duration,
+  opacity,
+  penWidthMM,
+  hairline,
+  onSetOpacity,
+  onSetPenWidthMM,
+  onSetHairline,
+}: Pick<
+  ToolpathSectionProps,
+  "toolpath" | "opacity" | "penWidthMM" | "hairline" | "onSetOpacity" | "onSetPenWidthMM" | "onSetHairline"
+> & { duration: string }) {
+  const hairlineLabelId = useId();
+  return (
+    <div className="pl-6 pr-3 pb-2 pt-1 border-t border-border-ui/20 space-y-1">
+      <div className="flex justify-between text-[10px]">
+        <span className="text-content-faint">Size</span>
+        <span className="text-content font-mono">
+          {formatBytes(toolpath.fileSizeBytes)}
+        </span>
+      </div>
+      <div className="flex justify-between text-[10px]">
+        <span className="text-content-faint">Lines</span>
+        <span className="text-content font-mono">
+          {toolpath.lineCount.toLocaleString()}
+        </span>
+      </div>
+      <div className="flex justify-between text-[10px]">
+        <span className="text-content-faint">Est. duration</span>
+        <span className="text-content font-mono">{duration}</span>
+      </div>
+      {toolpath.feedrate > 0 && (
+        <div className="flex justify-between text-[10px]">
+          <span className="text-content-faint">Feedrate</span>
+          <span className="text-content font-mono">
+            {Math.round(toolpath.feedrate)} mm/min
+          </span>
+        </div>
+      )}
+
+      {/* Preview-only display settings, kept as compact as the stats above:
+          none of them change the G-code itself. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_3rem] items-center gap-x-2 gap-y-1 text-[10px] pt-1">
+        <span className="text-content-faint whitespace-nowrap">Opacity</span>
+        <input
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={Math.round(opacity * 100)}
+          onChange={(e) => onSetOpacity(Number(e.target.value) / 100)}
+          className="min-w-0 accent-accent"
+          aria-label="Toolpath opacity"
+        />
+        <span className="text-content font-mono text-right">
+          {Math.round(opacity * 100)}%
+        </span>
+
+        <span className={`text-content-faint whitespace-nowrap ${hairline ? "opacity-50" : ""}`}>
+          Width
+        </span>
+        <input
+          type="range"
+          min={0.1}
+          max={10}
+          step={0.1}
+          value={penWidthMM}
+          disabled={hairline}
+          onChange={(e) => onSetPenWidthMM(Number(e.target.value))}
+          className="min-w-0 accent-accent disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-label="Toolpath pen width"
+        />
+        <span className={`text-content font-mono text-right whitespace-nowrap ${hairline ? "opacity-50" : ""}`}>
+          {Math.round(penWidthMM * 100) / 100}mm
+        </span>
+
+        <span id={hairlineLabelId} className="text-content-faint whitespace-nowrap">
+          Hairline
+        </span>
+        <button
+          className={`col-span-2 justify-self-end relative inline-flex h-3.5 w-6 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors ${
+            hairline ? "bg-accent" : "bg-secondary"
+          }`}
+          role="switch"
+          aria-checked={hairline}
+          aria-labelledby={hairlineLabelId}
+          title="Draw the toolpath as thin lines of constant on-screen width instead of at the pen's width"
+          onClick={() => onSetHairline(!hairline)}
+        >
+          <span
+            className={`pointer-events-none inline-block h-2.5 w-2.5 rounded-full bg-white shadow transition-transform mt-px ${
+              hairline ? "translate-x-3" : "translate-x-0.5"
+            }`}
+          />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function ToolpathSection({
@@ -54,12 +161,16 @@ export function ToolpathSection({
   visible,
   colorized,
   opacity,
+  penWidthMM,
+  hairline,
   isJobActive,
   fallbackFeedrate,
   onToggleSelected,
   onSetVisible,
   onSetColorized,
   onSetOpacity,
+  onSetPenWidthMM,
+  onSetHairline,
   onClear,
 }: ToolpathSectionProps) {
   const [showPreview, setShowPreview] = useState(false);
@@ -177,51 +288,16 @@ export function ToolpathSection({
       </div>
 
       {selected && (
-        <div className="pl-6 pr-3 pb-2 pt-1 border-t border-border-ui/20 space-y-1">
-          <div className="flex justify-between text-[10px]">
-            <span className="text-content-faint">Size</span>
-            <span className="text-content font-mono">
-              {formatBytes(toolpath.fileSizeBytes)}
-            </span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span className="text-content-faint">Lines</span>
-            <span className="text-content font-mono">
-              {toolpath.lineCount.toLocaleString()}
-            </span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span className="text-content-faint">Est. duration</span>
-            <span className="text-content font-mono">{duration}</span>
-          </div>
-          {toolpath.feedrate > 0 && (
-            <div className="flex justify-between text-[10px]">
-              <span className="text-content-faint">Feedrate</span>
-              <span className="text-content font-mono">
-                {Math.round(toolpath.feedrate)} mm/min
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-2 text-[10px] pt-1">
-            <span className="text-content-faint whitespace-nowrap">
-              Opacity
-            </span>
-            <input
-              type="range"
-              min={10}
-              max={100}
-              step={5}
-              value={Math.round(opacity * 100)}
-              onChange={(e) => onSetOpacity(Number(e.target.value) / 100)}
-              className="flex-1 accent-accent"
-              aria-label="Toolpath opacity"
-            />
-            <span className="text-content font-mono w-8 text-right">
-              {Math.round(opacity * 100)}%
-            </span>
-          </div>
-        </div>
+        <ToolpathDetails
+          toolpath={toolpath}
+          duration={duration}
+          opacity={opacity}
+          penWidthMM={penWidthMM}
+          hairline={hairline}
+          onSetOpacity={onSetOpacity}
+          onSetPenWidthMM={onSetPenWidthMM}
+          onSetHairline={onSetHairline}
+        />
       )}
       {showPreview && source && (
         <GcodePreviewDialog

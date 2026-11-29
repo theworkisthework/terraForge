@@ -1,5 +1,6 @@
 import type { CanvasStateCreator, ToolpathSlice } from "../types";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
+import { DEFAULT_STROKE_WIDTH_MM } from "../../../../../types";
 
 export const createToolpathSlice: CanvasStateCreator<ToolpathSlice> = (
   set,
@@ -10,6 +11,8 @@ export const createToolpathSlice: CanvasStateCreator<ToolpathSlice> = (
   toolpathVisible: true,
   toolpathColorized: true,
   toolpathOpacity: 1,
+  toolpathPenWidthMM: DEFAULT_STROKE_WIDTH_MM,
+  toolpathHairline: false,
   plotProgressCuts: "",
   plotProgressRapids: "",
   plotProgressFrontierIndex: null,
@@ -55,6 +58,16 @@ export const createToolpathSlice: CanvasStateCreator<ToolpathSlice> = (
   setToolpathOpacity: (opacity) =>
     set((state) => {
       state.toolpathOpacity = Math.max(0.1, Math.min(1, opacity));
+    }),
+
+  setToolpathPenWidthMM: (widthMM) =>
+    set((state) => {
+      state.toolpathPenWidthMM = Math.max(0, widthMM);
+    }),
+
+  setToolpathHairline: (hairline) =>
+    set((state) => {
+      state.toolpathHairline = hairline;
     }),
 
   setPlotProgress: (cuts, rapids, frontierIndex) =>

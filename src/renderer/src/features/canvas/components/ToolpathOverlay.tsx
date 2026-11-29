@@ -14,7 +14,7 @@
 import { useRef, useEffect, useState } from "react";
 import { MM_TO_PX, PAD } from "../constants";
 import type { Vp } from "../types";
-import type { SvgImport, LayerGroup, PageSize, PageTemplate } from "../../../../../types";
+import { DEFAULT_STROKE_WIDTH_MM, type SvgImport, type LayerGroup, type PageSize, type PageTemplate } from "../../../../../types";
 import { pageColors } from "../../../utils/paper";
 import { pageRectPx } from "./PageTemplateOverlay";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
@@ -51,6 +51,9 @@ export interface ToolpathOverlayProps {
   toolpathVisible: boolean;
   toolpathColorized: boolean;
   toolpathOpacity: number;
+  /** Pen width for the cuts, in mm; ignored when `toolpathHairline`. */
+  toolpathPenWidthMM?: number;
+  toolpathHairline?: boolean;
   plotProgressCuts: string | null;
   plotProgressRapids: string | null;
   respectSvgColorsOnCanvas: boolean;
@@ -77,6 +80,37 @@ function pagePaper(
   return colors && rect ? { ...colors, rect } : null;
 }
 
+/** The canvas CTM from G-code mm to buffer pixels, for the bed's origin. */
+function gcodeToCanvasTransform({
+  isCenter,
+  isRight,
+  isBottom,
+  bedW,
+  bedH,
+  vp,
+  dpr,
+}: {
+  isCenter: boolean;
+  isRight: boolean;
+  isBottom: boolean;
+  bedW: number;
+  bedH: number;
+  vp: Vp;
+  dpr: number;
+}) {
+  const tx = isCenter ? PAD + (bedW / 2) * MM_TO_PX : isRight ? PAD + bedW * MM_TO_PX : PAD;
+  const ty = isCenter ? PAD + (bedH / 2) * MM_TO_PX : isBottom ? PAD + bedH * MM_TO_PX : PAD;
+  const sx = isRight ? -MM_TO_PX : MM_TO_PX;
+  const sy = isCenter || isBottom ? -MM_TO_PX : MM_TO_PX;
+  return {
+    a: sx * vp.zoom * dpr,
+    d: sy * vp.zoom * dpr,
+    e: (tx * vp.zoom + vp.panX) * dpr,
+    f: (ty * vp.zoom + vp.panY) * dpr,
+    sx,
+  };
+}
+
 export function ToolpathOverlay({
   vp,
   containerSize,
@@ -100,6 +134,8 @@ export function ToolpathOverlay({
   toolpathVisible,
   toolpathColorized,
   toolpathOpacity,
+  toolpathPenWidthMM = DEFAULT_STROKE_WIDTH_MM,
+  toolpathHairline = false,
   plotProgressCuts,
   plotProgressRapids,
   respectSvgColorsOnCanvas,
@@ -162,24 +198,7 @@ export function ToolpathOverlay({
       // Computed before the toolpath guard so the bed background is always
       // painted. The SVG bed <rect> uses fill="none", allowing the canvas layer
       // to show through and provide the dark bed background.
-      const tx = isCenter
-        ? PAD + (bedW / 2) * MM_TO_PX
-        : isRight
-          ? PAD + bedW * MM_TO_PX
-          : PAD;
-      const ty = isCenter
-        ? PAD + (bedH / 2) * MM_TO_PX
-        : isBottom
-          ? PAD + bedH * MM_TO_PX
-          : PAD;
-      const sx = isRight ? -MM_TO_PX : MM_TO_PX;
-      const sy = isCenter || isBottom ? -MM_TO_PX : MM_TO_PX;
-
-      // Canvas CTM (G-code mm → buffer pixels).
-      const a = sx * vp.zoom * dpr;
-      const d = sy * vp.zoom * dpr;
-      const e = (tx * vp.zoom + vp.panX) * dpr;
-      const f = (ty * vp.zoom + vp.panY) * dpr;
+      const { a, d, e, f, sx } = gcodeToCanvasTransform({ isCenter, isRight, isBottom, bedW, bedH, vp, dpr });
 
       // Always paint the bed background — visible with or without a toolpath.
       ctx.save();
@@ -218,6 +237,8 @@ export function ToolpathOverlay({
         useMetadataColors: toolpathColorized,
         penColor: pageColors(pageTemplate)?.pen ?? null,
         toolpathOpacity,
+        penWidthMM: toolpathPenWidthMM,
+        hairline: toolpathHairline,
         plotProgressCuts,
         plotProgressRapids,
         ppCutsCache: ppCutsPath2DRef.current,
@@ -243,6 +264,8 @@ export function ToolpathOverlay({
     toolpathVisible,
     toolpathColorized,
     toolpathOpacity,
+    toolpathPenWidthMM,
+    toolpathHairline,
     vp,
     plotProgressCuts,
     plotProgressRapids,

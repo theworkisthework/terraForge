@@ -24,6 +24,8 @@ export const selectPlotCanvasToolpathState = (state: CanvasState) => ({
   toolpathVisible: state.toolpathVisible,
   toolpathColorized: state.toolpathColorized,
   toolpathOpacity: state.toolpathOpacity,
+  toolpathPenWidthMM: state.toolpathPenWidthMM,
+  toolpathHairline: state.toolpathHairline,
   plotProgressCuts: state.plotProgressCuts,
   plotProgressRapids: state.plotProgressRapids,
 });

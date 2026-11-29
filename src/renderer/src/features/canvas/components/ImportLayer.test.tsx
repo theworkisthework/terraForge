@@ -93,6 +93,8 @@ describe("ImportLayer bitmap preview", () => {
     // 0.5 mm at 0.25 mm per local unit.
     expect(path?.getAttribute("stroke-width")).toBe("2");
     expect(path?.getAttribute("vector-effect")).toBeNull();
+    expect(path?.getAttribute("stroke-linecap")).toBe("round");
+    expect(path?.getAttribute("stroke-linejoin")).toBe("round");
   });
 
   it("draws the legacy single path at the pen's real width too", () => {
