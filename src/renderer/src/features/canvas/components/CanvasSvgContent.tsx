@@ -109,8 +109,7 @@ export function CanvasSvgContent({
         pageTemplate={pageTemplate}
         pageSizes={pageSizes}
         vp={vp}
-        getBedX={getBedX}
-        getBedY={getBedY}
+        bed={{ isCenter, isRight, isBottom, bedW, bedH }}
       />
 
       <InkServiceStationsOverlay
