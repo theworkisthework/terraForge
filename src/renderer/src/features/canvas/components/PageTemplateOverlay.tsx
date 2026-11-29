@@ -1,4 +1,5 @@
-import { MM_TO_PX } from "../constants";
+import { MM_TO_PX, PAD } from "../constants";
+import { pageTopLeftMM, type BedFrame } from "../../../utils/pagePlacement";
 
 interface PageSizeOption {
   id: string;
@@ -21,41 +22,36 @@ interface PageTemplateOverlayProps {
   pageTemplate: PageTemplateOption | null;
   pageSizes: PageSizeOption[];
   vp: ViewportLike;
-  getBedX: (mmX: number) => number;
-  getBedY: (mmY: number) => number;
+  bed: BedFrame;
 }
 
 /**
  * The page's rectangle in canvas pixels (before the viewport transform), or
  * null when no page is shown. Shared by this outline and the paper fill the
- * canvas draws beneath imports, so the two always line up.
+ * canvas draws beneath imports, so the two always line up. Placed by
+ * pageTopLeftMM, which matches the G-code page clip.
  */
 export function pageRectPx(
   pageTemplate: PageTemplateOption | null,
   pageSizes: PageSizeOption[],
-  getBedX: (mmX: number) => number,
-  getBedY: (mmY: number) => number,
+  bed: BedFrame,
 ): { x: number; y: number; w: number; h: number } | null {
   if (!pageTemplate) return null;
   const activeSize = pageSizes.find((ps) => ps.id === pageTemplate.sizeId);
   if (!activeSize) return null;
   const pgW = pageTemplate.landscape ? activeSize.heightMM : activeSize.widthMM;
   const pgH = pageTemplate.landscape ? activeSize.widthMM : activeSize.heightMM;
-  const x0 = getBedX(0);
-  const x1 = getBedX(pgW);
-  const y0 = getBedY(pgH);
-  const y1 = getBedY(0);
-  return { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+  const { x, y } = pageTopLeftMM(bed, pgW, pgH);
+  return { x: PAD + x * MM_TO_PX, y: PAD + y * MM_TO_PX, w: pgW * MM_TO_PX, h: pgH * MM_TO_PX };
 }
 
 export function PageTemplateOverlay({
   pageTemplate,
   pageSizes,
   vp,
-  getBedX,
-  getBedY,
+  bed,
 }: PageTemplateOverlayProps) {
-  const rect = pageRectPx(pageTemplate, pageSizes, getBedX, getBedY);
+  const rect = pageRectPx(pageTemplate, pageSizes, bed);
   if (!pageTemplate || !rect) return null;
   const activeSize = pageSizes.find((ps) => ps.id === pageTemplate.sizeId)!;
   const { x: rectX, y: rectY, w: rectW, h: rectH } = rect;

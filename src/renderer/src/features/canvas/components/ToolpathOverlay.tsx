@@ -17,6 +17,7 @@ import type { Vp } from "../types";
 import { DEFAULT_STROKE_WIDTH_MM, type SvgImport, type LayerGroup, type PageSize, type PageTemplate } from "../../../../../types";
 import { pageColors } from "../../../utils/paper";
 import { pageRectPx } from "./PageTemplateOverlay";
+import type { BedFrame } from "../../../utils/pagePlacement";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import type { Theme } from "../../../store/themeStore";
 import { bitmapPreviewRasterizer } from "../bitmapPreview/previewRasterizer";
@@ -68,15 +69,10 @@ export interface ToolpathOverlayProps {
 function pagePaper(
   pageTemplate: PageTemplate | null,
   pageSizes: PageSize[],
-  { isRight, isBottom, bedW, canvasH }: { isRight: boolean; isBottom: boolean; bedW: number; canvasH: number },
+  bed: BedFrame,
 ) {
   const colors = pageColors(pageTemplate);
-  const rect = pageRectPx(
-    pageTemplate,
-    pageSizes,
-    (mmX) => (isRight ? PAD + (bedW - mmX) * MM_TO_PX : PAD + mmX * MM_TO_PX),
-    (mmY) => (isBottom ? canvasH - PAD - mmY * MM_TO_PX : PAD + mmY * MM_TO_PX),
-  );
+  const rect = pageRectPx(pageTemplate, pageSizes, bed);
   return colors && rect ? { ...colors, rect } : null;
 }
 
@@ -224,7 +220,7 @@ export function ToolpathOverlay({
         respectSvgColorsOnCanvas,
         cache: importPath2DCacheRef.current,
         bitmapPreviews,
-        page: pagePaper(pageTemplate, pageSizes, { isRight, isBottom, bedW, canvasH }),
+        page: pagePaper(pageTemplate, pageSizes, { isCenter, isRight, isBottom, bedW, bedH }),
       });
 
       if (!gcodeToolpath) return;
