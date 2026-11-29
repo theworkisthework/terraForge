@@ -521,7 +521,7 @@ Ctrl+Z / Ctrl+Shift+Z for 50-step undo/redo
 
 Ctrl+C / Ctrl+X / Ctrl+V for in-memory copy/cut/paste (positionally-offset clone, auto-numbered names)
 
-Pen position crosshair -- WCO-corrected, constant screen size, rendered in green
+Pen position crosshair -- WCO-corrected, constant screen size; green when the pen is commanded up, red with a centre dot when commanded down, grey when unknown
 
 Live plot-progress overlay -- completed cut segments in red, rapids in orange
 
