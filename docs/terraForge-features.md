@@ -158,8 +158,12 @@
 - [x] Real-time console output from FluidNC (WebSocket stream)
 - [x] Scrollable, monospaced log panel
 - [x] Clear button
+- [x] Copy button (whole buffer to the clipboard) and Export button (saves it as a `.txt` file)
+- [x] Follows new output only while scrolled to the bottom; scrolled up it stays put, with a "Jump to latest" button to resume
+- [x] Selectable text — click the log, then Ctrl+A / Ctrl+C select and copy its text rather than acting on the canvas
+- [x] Console history size — **Application Configuration → Console** sets how many lines are kept (100–10,000, default 500)
 - [x] Command input (send raw G-code commands)
-- [x] Console timestamp display toggle — **Application Configuration → Console Display** includes "Show date and time on console lines"; when enabled, each console entry is prefixed with a local `YYYY-MM-DD HH:mm:ss` timestamp
+- [x] Console timestamp display toggle — **Application Configuration → Console** includes "Show date and time on console lines"; when enabled, each console entry is prefixed with a local `YYYY-MM-DD HH:mm:ss` timestamp
 - [x] Alarm state badge becomes a clickable button — sends `$X` to clear the alarm
 - [x] Emergency-stop button — persistent button in the console header; sends realtime Feed Hold (`!`) to halt motion without a confirmation dialog
 - [x] Firmware restart button — "⚠ Restart FW" button visible in console header when connected; sends `[ESP444]RESTART` to reboot the ESP32; automatically disconnects the app and shows a reconnect prompt; confirms with the user before firing

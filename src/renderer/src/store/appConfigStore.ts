@@ -3,11 +3,26 @@ import { persist } from "zustand/middleware";
 import { setAsideLegacyInkServiceStations } from "../features/machine/utils/legacyInkServiceStations";
 import type { LengthUnit } from "../utils/units";
 
+/** How many lines the console keeps before dropping the oldest. */
+export const CONSOLE_BUFFER_LINES_DEFAULT = 500;
+export const CONSOLE_BUFFER_LINES_MIN = 100;
+export const CONSOLE_BUFFER_LINES_MAX = 10000;
+
+export function clampConsoleBufferLines(value: number): number {
+  if (!Number.isFinite(value)) return CONSOLE_BUFFER_LINES_DEFAULT;
+  return Math.min(
+    CONSOLE_BUFFER_LINES_MAX,
+    Math.max(CONSOLE_BUFFER_LINES_MIN, Math.round(value)),
+  );
+}
+
 interface AppConfigState {
   enablePerPathPasses: boolean;
   debugLoggingEnabled: boolean;
   showConsoleTimestamps: boolean;
   showMachineCoordinates: boolean;
+  /** Lines the console keeps; older ones are dropped. */
+  consoleBufferLines: number;
   respectSvgColorsOnCanvas: boolean;
   bitmapRendererEnabled: boolean;
   vinylCuttingEnabled: boolean;
@@ -23,6 +38,7 @@ interface AppConfigState {
   setDebugLoggingEnabled: (enabled: boolean) => void;
   setShowConsoleTimestamps: (enabled: boolean) => void;
   setShowMachineCoordinates: (enabled: boolean) => void;
+  setConsoleBufferLines: (lines: number) => void;
   setRespectSvgColorsOnCanvas: (enabled: boolean) => void;
   setBitmapRendererEnabled: (enabled: boolean) => void;
   setVinylCuttingEnabled: (enabled: boolean) => void;
@@ -41,6 +57,7 @@ export const useAppConfigStore = create<AppConfigState>()(
       debugLoggingEnabled: false,
       showConsoleTimestamps: true,
       showMachineCoordinates: false,
+      consoleBufferLines: CONSOLE_BUFFER_LINES_DEFAULT,
       respectSvgColorsOnCanvas: false,
       bitmapRendererEnabled: true,
       vinylCuttingEnabled: false,
@@ -58,6 +75,8 @@ export const useAppConfigStore = create<AppConfigState>()(
         set({ showConsoleTimestamps: enabled }),
       setShowMachineCoordinates: (enabled) =>
         set({ showMachineCoordinates: enabled }),
+      setConsoleBufferLines: (lines) =>
+        set({ consoleBufferLines: clampConsoleBufferLines(lines) }),
       setRespectSvgColorsOnCanvas: (enabled) =>
         set({ respectSvgColorsOnCanvas: enabled }),
       setBitmapRendererEnabled: (enabled) =>
