@@ -106,6 +106,7 @@ window.terraForge = {
 fluidnc: {
 sendCommand,
 listFiles, listSDFiles, uploadFile, uploadGcode, downloadFile, fetchFileText, deleteFile,
+createSdFolder, deleteSdFolder,
 runFile, pauseJob, resumeJob, abortJob,
 connectWebSocket, disconnectWebSocket,
 onStatusUpdate, onConsoleMessage, onPing, onFirmwareInfo
@@ -126,6 +127,7 @@ exportConfigs, importConfigs,
 loadPageSizes, openPageSizesFile
 },
 tasks: { cancel, onTaskUpdate },
+scheduler: { schedule, cancel, get, resolveOverdue, onUpdate, onStarted },
 app: { getVersion, setUnsavedChanges, onMenuAbout },
 edit: { onMenuCopy, onMenuCut, onMenuPaste, onMenuSelectAll, setHasSelection }
 }
@@ -134,6 +136,8 @@ All methods must be explicitly typed.
 Paths and URLs from the renderer are not trusted:
 
 fs.readFile, fs.readFileBinary, fs.writeFile, fluidnc.uploadFile and fluidnc.downloadFile only accept a local path the user picked in a native file dialog during the current run (src/main/security/pathGrants.ts). A file picked in an open dialog may be read; a file named in a save dialog may be written and read back; files directly inside a folder from chooseDirectory may be written. Anything else is rejected. A new IPC method that takes a local path must apply the same check, and a new dialog must record what it returns.
+
+The job scheduler lives in the main process (src/main/scheduler/jobScheduler.ts), where background-window throttling cannot delay it. One job at a time, held in memory only. Its timer is armed for at most 15 s at a time and re-read against the wall clock, and again on resume from sleep; a start missed by more than a minute is held as "overdue" until the user answers. Idle sleep is blocked while a job waits. At the start time the machine must be connected and Idle; over Wi-Fi it is asked for status ("?" over the WebSocket) first, since FluidNC 4.1 only reports some changes and 4.0.x does not answer "?" over HTTP.
 
 Any link the window tries to open only reaches the operating system for https: and mailto: URLs (src/main/security/externalLinks.ts). There is no IPC for opening a URL; the renderer uses an ordinary link and the main window hands it on.
 
@@ -150,6 +154,9 @@ Any link the window tries to open only reaches the operating system for https: a
    penUpCommand: string
    penDownCommand: string
    feedrate: number // mm/min
+   puckHeightMM?: number // servo/stepper only; kept only when positive; enables Zero Z on a puck
+   bedMesh?: BedMesh // calibrated bed mesh for this machine
+   bedMeshEnabled?: boolean // apply bedMesh to generated G-code
    connection: {
    type: "wifi" | "usb"
    host?: string
@@ -157,6 +164,32 @@ Any link the window tries to open only reaches the operating system for https: a
    wsPort?: number // optional WS port override; auto-detected from [ESP800] if omitted
    serialPath?: string
    }
+   }
+   BedMesh
+   Code
+   {
+   version: 1
+   name: string
+   xPoints: number // 2–32
+   yPoints: number // 2–32
+   xMinMM?: number // grid minimum, in the work-coordinate frame of generated jobs
+   yMinMM?: number
+   widthMM: number
+   heightMM: number
+   points: { x: number; y: number; z: number }[] // row-major, xPoints × yPoints; z is the offset from the first point
+   createdAt: string
+   }
+   Compensation needs pen-up and pen-down commands that both carry a Z word (supportsBedMeshZCompensation). Z is bilinearly interpolated and clamped to the calibrated area; drawing moves are split where they cross grid lines.
+   ScheduledJob (main-process scheduler state, mirrored to the renderer)
+   Code
+   {
+   id: string
+   name: string
+   remotePath: string // file on the machine; a local file is uploaded before scheduling
+   filesystem: "sd" | "fs"
+   startAt: number // epoch ms
+   previewPath: string // canvas preview source when scheduled
+   state: "waiting" | "overdue"
    }
    SvgPath (sub-object within SvgImport — one per SVG path element)
    Code
@@ -200,7 +233,8 @@ Any link the window tries to open only reaches the operating system for https: a
    hatchEnabled?: boolean
    hatchSpacingMM?: number
    hatchAngleDeg?: number
-   strokeWidthMM?: number // preview stroke width (does not affect G-code)
+   strokeWidthMM?: number // preview stroke width, 0.01–100 mm (does not affect G-code)
+   strokeHairline?: boolean // preview as constant 1 px hairlines (does not affect G-code)
    layers?: SvgLayer[] // logical sub-layers detected from the source SVG; absent when none found
    }
    VectorObject (flattened representation passed to the G-code worker)
@@ -283,6 +317,7 @@ Any link the window tries to open only reaches the operating system for https: a
    heightMM: number
    marginMM: number
    }
+   bedMesh?: BedMesh // set only when the active machine has bedMeshEnabled
    }
    BackgroundTask
    Code
@@ -471,6 +506,10 @@ WebSocket port re-probed via `[ESP800]` on each reconnect attempt
 
 Intentional disconnect sends a clean WebSocket close code 1000 so the ESP32 WebSocket slot is freed immediately
 
+File listings are refused while the machine is Run, Hold or Door (listing the SD card over HTTP mid-job makes FluidNC 4.0.x drop every connection); the client waits briefly for the first status report after connecting so a machine already plotting is covered.
+
+SD folders: FluidNC 4.x creates and deletes them with WebDAV (MKCOL / DELETE on /sd/...); the /upload createdir action crashed a 4.0.3 controller, so 4.x never gets it. 3.x keeps the /upload actions. Over serial, delete uses $SD/Delete and create is not available. Uploads into a folder send it in the multipart filename via form-data's filepath (3.x ignores the path field); slashes in path stay unencoded, as 3.x resets the connection on %2F.
+
 Serial
 USB serial must support:
 
@@ -491,9 +530,11 @@ UI must show progress when available (upload size, download size)
 
 8. UI Requirements
    Canvas
-   Shows bed grid based on machine config (10 mm minor / 50 mm major gridlines)
+   Shows bed grid based on machine config (10 mm minor / 50 mm major gridlines; 1 in / 6 in in inches); grid show/hide toggle persisted in app config
 
-X/Y ruler overlays with adaptive tick density; origin highlighted in red
+X/Y ruler overlays with adaptive tick density; origin highlighted in red; right-click a ruler to switch the display unit
+
+Display unit (mm / in) -- app-wide; applies to the workspace only (rulers, grid, properties, page margin, renderer length fields, G-code options, jog panel, position readout). Lengths are stored and G-code written in mm; conversion happens only where a length is shown or typed. Machine Configuration stays in mm
 
 Zoom level badge; fit-to-view button and Ctrl+0 shortcut
 
@@ -505,7 +546,7 @@ Supports:
 
 drag to move (clamped to bed boundary)
 
-8-handle bounding box for scaling; aspect ratio lock / unlock per axis
+8-handle bounding box for scaling; aspect ratio lock / unlock per axis; on a rotated import the drag is read in the import's own axes and each handle's cursor turns with it; gesture cursors (resize, rotate, pan) cover the whole window until release
 
 rotation handle (drag-to-rotate) and numeric angle input with preset shortcuts
 
@@ -525,7 +566,11 @@ Pen position crosshair -- WCO-corrected, constant screen size; green when the pe
 
 Live plot-progress overlay -- completed cut segments in red, rapids in orange
 
-Page template overlay (non-interactive; renders below imports)
+Page template overlay (non-interactive; renders below imports); placed where the G-code page clip puts it for every origin (centred on the bed for a centre origin); the margin band is tinted
+
+New imports are placed in the origin's corner, or centred on the bed for a centre origin
+
+G-code toolpath preview -- cuts drawn at a settable pen width (default 0.5 mm) or as hairlines; session only
 
 Panels
 Left: dual-pane filesystem browser (internal flash + SD card, independently collapsible)
@@ -557,11 +602,11 @@ Pass settings fields: pass count and mode (repeat/backtrack/penLift)
 
 Hatch fill -- enable/disable, spacing (mm), angle (degrees); auto-regenerates on scale change
 
-Stroke width -- configurable mm value; synced across layer group members
+Stroke width -- 0.01–100 mm, log-scale slider plus typed value; synced across layer group members (or across all ungrouped imports); hairline preview switch shared the same way; shown for bitmap imports too
 
 Centre marker toggle
 
-G-code toolpath properties -- filename, size, line count, feedrate, estimated job duration
+G-code toolpath properties -- filename, size, line count, feedrate, estimated job duration; opacity, pen width and hairline preview controls; file icon opens a read-only G-code text preview dialog (Download / Close)
 
 Layer group management -- add, rename, delete, colour picker, drag to assign imports, collapse/expand
 
@@ -570,7 +615,7 @@ Floating draggable panel (fixed-position overlay); drag handle at top; position 
 
 XY direction pad (3x3 grid of direction buttons)
 
-Step size selector: 0.1 / 1 / 10 / 100 mm
+Step size selector: 0.1 / 1 / 10 / 100 mm (0.01 / 0.1 / 1 / 10 in)
 
 Configurable feedrate input
 
@@ -578,7 +623,9 @@ Go-to-origin button (G0 X0 Y0)
 
 Z jog -- solenoid pen type sends configured penUpCommand/penDownCommand; servo/stepper uses incremental $J=G91 G21 Z+-dist F{feedrate} jog
 
-Homing button ($H), Set Zero button (G10 L20 P1 X0 Y0 Z0)
+Homing button ($H), Set Zero button (G10 L20 P1 X0 Y0; Z unaffected)
+
+Zero Z (G10 L20 P1 Z0); disabled for solenoid pens. With a puck height set it is a split button: paper (Z0) or puck (G10 L20 P1 Z<height>, negated when jog Z is inverted); the mode is remembered per machine in localStorage, not in MachineConfig
 
 Job Control
 Upload G-code to SD (or run local file -- auto-uploads on job start if source is "local")
@@ -590,6 +637,8 @@ Pause/Resume/Abort
 Job progress bar (line number / total lines from Ln: status field)
 
 Indeterminate progress animation when no line count available
+
+Scheduled start -- clock button beside Start job; start at a time of day or after a delay; the Start row is replaced by name, start time, live countdown and cancel while waiting; skipped starts are reported as an error toast; an overdue start asks "Start now" / "Don't start"
 
 Background Task UX
 All long-running operations must:

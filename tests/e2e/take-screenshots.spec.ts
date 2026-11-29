@@ -2,14 +2,15 @@
  * Screenshot capture suite for the terraForge user guide.
  *
  * Run with:
- *   npx playwright test tests/e2e/take-screenshots.spec.ts --config=tests/e2e/playwright.config.ts
+ *   npm run doc:screenshots
+ * (from a Claude Code or other shell, unset ELECTRON_RUN_AS_NODE first)
  *
- * All screenshots are saved to docs/resources/ as PNG files.
- * After running, the user guide placeholders should be replaced with the
- * generated images.
+ * All screenshots are saved to docs/resources/ as PNG files, which the user
+ * guide links to. The steps run in order and share one app session.
  *
- * NOTE: Some screenshots (job-running, console-alarm) require a live machine
- * connection — those capture a "best available" offline state instead.
+ * No real machine is needed: connections, file listings and status reports
+ * are mocked. Steps 25 onwards switch to a servo profile with a puck height
+ * and a saved bed mesh, as the default solenoid profile can't show those.
  */
 import { test } from "@playwright/test";
 import {
@@ -32,10 +33,23 @@ if (!fs.existsSync(OUT_DIR)) {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 }
 
+/** Hide the notification stack (or show it again) so finished toasts don't
+ * cover the subject. Clicking them would close an open dialog. The
+ * toast-stack shot (22) keeps them. */
+async function hideToasts(window: Page, filename: string, hidden: boolean): Promise<void> {
+  if (filename.startsWith("22-")) return;
+  await window.evaluate((h) => {
+    const stack = document.querySelector<HTMLElement>("main > .z-60");
+    if (stack) stack.style.visibility = h ? "hidden" : "";
+  }, hidden);
+}
+
 /** Save a screenshot of the full window. */
 async function shot(window: Page, filename: string): Promise<void> {
+  await hideToasts(window, filename, true);
   const dest = path.join(OUT_DIR, filename);
   await window.screenshot({ path: dest, animations: "disabled" });
+  await hideToasts(window, filename, false);
   console.log(`  ✓ ${filename}`);
 }
 
@@ -46,6 +60,7 @@ async function shotElement(
   filename: string,
   padding = 8,
 ): Promise<void> {
+  await hideToasts(window, filename, true);
   const el = window.locator(selector).first();
   await el.waitFor({ timeout: 5000 });
   const box = await el.boundingBox();
@@ -67,6 +82,7 @@ async function shotElement(
       height: box.height + padding * 2,
     },
   });
+  await hideToasts(window, filename, false);
   console.log(`  ✓ ${filename}`);
 }
 
@@ -725,7 +741,7 @@ test("20-console-panel — console panel showing output and input", async () => 
   }
   await window.waitForTimeout(200);
 
-  await shotElement(window, ".h-40", "20-console-panel.png", 0);
+  await shotElement(window, "main + div", "20-console-panel.png", 0);
   // Leave connected for test 21
 });
 
@@ -750,7 +766,7 @@ test("21-console-alarm — console panel alarm state (pulsing red button)", asyn
   });
   await window.waitForTimeout(300);
 
-  await shotElement(window, ".h-40", "21-console-alarm.png", 0);
+  await shotElement(window, "main + div", "21-console-alarm.png", 0);
 
   // Restore idle state and disconnect for subsequent tests
   await pushRendererEvent(electronApp, "fluidnc:status", {
@@ -855,7 +871,7 @@ test("23-pass-settings-flyout — by-colour row pass settings flyout", async () 
 
 test("24-app-config-pass-setting — application configuration pass override option", async () => {
   // Open settings dialog
-  await window.locator("button:has-text('⚙')").click();
+  await window.locator("button[aria-label='Machine and application settings']").click();
   await window
     .locator("div[role='dialog']")
     .first()
@@ -878,4 +894,277 @@ test("24-app-config-pass-setting — application configuration pass override opt
   // Close dialog
   await window.locator("button:has-text('Close')").first().click();
   await window.waitForTimeout(200);
+});
+
+// ─── 25+: Features that need a Z-axis pen, a puck and a bed mesh ─────────────
+//
+// The default TerraPen profile uses a solenoid, so Zero Z, the puck and bed
+// mesh compensation are unavailable on it. These shots swap in a servo
+// profile with a puck height and a saved mesh, and a connected (mocked)
+// machine with an SD card.
+
+const SERVO_CONFIG = {
+  id: "screenshot-servo",
+  name: "TerraPen",
+  connection: { type: "wifi" as const, host: "fluidnc.local", port: 80 },
+  bedWidth: 400,
+  bedHeight: 300,
+  origin: "bottom-left" as const,
+  penType: "servo" as const,
+  penUpCommand: "G0Z5",
+  penDownCommand: "G0Z0",
+  penDownDelayMs: 0,
+  penUpDelayMs: 0,
+  feedrate: 3000,
+  jogSpeed: 6000,
+  puckHeightMM: 3,
+  bedMeshEnabled: true,
+  bedMesh: {
+    version: 1 as const,
+    name: "Cork board",
+    xPoints: 4,
+    yPoints: 3,
+    xMinMM: 0,
+    yMinMM: 0,
+    widthMM: 400,
+    heightMM: 300,
+    createdAt: "2026-11-20T10:00:00.000Z",
+    points: [0, 0.12, 0.2, 0.08, -0.05, 0.1, 0.25, 0.15, -0.1, 0.02, 0.18, 0.3].map((z, i) => ({
+      x: (i % 4) * (400 / 3),
+      y: Math.floor(i / 4) * 150,
+      z,
+    })),
+  },
+};
+
+/** A plottable spiral, so the toolpath preview has something to show. */
+function spiralGcode(): string {
+  const lines = [
+    "; terraForge G-code",
+    "; Machine: TerraPen",
+    "; Bed: 400mm × 300mm (Bottom-left origin)",
+    "; Optimisation: enabled",
+    "G21",
+    "G90",
+    "G0Z5",
+    "G0 X200.000 Y150.000",
+    "G0Z0",
+  ];
+  for (let i = 1; i <= 720; i++) {
+    const a = (i / 720) * Math.PI * 24;
+    const r = (i / 720) * 110;
+    lines.push(`G1 X${(200 + r * Math.cos(a)).toFixed(3)} Y${(150 + r * Math.sin(a)).toFixed(3)} F3000`);
+  }
+  lines.push("G0Z5", "G0 X0 Y0");
+  return lines.join("\n") + "\n";
+}
+
+const SD_FILES = [
+  { name: "jobs", path: "/jobs", size: 0, isDirectory: true },
+  { name: "spiral.gcode", path: "/spiral.gcode", size: 24_310, isDirectory: false },
+  { name: "portrait.gcode", path: "/portrait.gcode", size: 12_480, isDirectory: false },
+];
+
+/** The app drops a connection that sends nothing; mocked machines must ping. */
+async function keepAlive(): Promise<void> {
+  await pushRendererEvent(electronApp, "fluidnc:ping", undefined);
+  await pushIdle();
+}
+
+async function pushIdle(): Promise<void> {
+  await pushRendererEvent(electronApp, "fluidnc:status", {
+    raw: "<Idle|MPos:0.000,0.000,5.000|WPos:0.000,0.000,5.000|FS:0,0>",
+    state: "Idle",
+    mpos: { x: 0, y: 0, z: 5 },
+    wpos: { x: 0, y: 0, z: 5 },
+  });
+}
+
+async function openSettings(): Promise<void> {
+  await window.locator("button[aria-label='Machine and application settings']").click();
+  await window.locator("div[role='dialog']").first().waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(200);
+}
+
+async function closeSettings(): Promise<void> {
+  await window.locator("div[role='dialog'] button:has-text('Close')").first().click();
+  await window.waitForTimeout(200);
+}
+
+test("25-scheduled-dialog — connect a servo machine and schedule a job", async () => {
+  await mockIpcInvoke(electronApp, "config:getMachineConfigs", [SERVO_CONFIG]);
+  await mockIpcInvoke(electronApp, "fluidnc:connectWebSocket", undefined);
+  await mockIpcInvoke(electronApp, "fluidnc:disconnectWebSocket", undefined);
+  await mockIpcInvoke(electronApp, "fluidnc:sendCommand", "ok");
+  await mockIpcInvoke(electronApp, "fluidnc:listSDFiles", SD_FILES);
+  await mockIpcInvoke(electronApp, "fluidnc:listFiles", []);
+  await mockIpcInvoke(electronApp, "fluidnc:fetchFileText", spiralGcode());
+  await mockIpcInvoke(electronApp, "fluidnc:createSdFolder", undefined);
+
+  await window.reload();
+  await window.waitForLoadState("domcontentloaded");
+  await window.setViewportSize({ width: 1440, height: 900 });
+  const selector = window.locator("select[aria-label='Machine selector']").first();
+  await selector.waitFor({ timeout: 15_000 });
+  await selector.selectOption({ label: SERVO_CONFIG.name });
+  await window.locator("button:has-text('Connect')").click();
+  await pushRendererEvent(electronApp, "fluidnc:ping", undefined);
+  await window.locator("button:has-text('Disconnect')").waitFor({ timeout: 10_000 });
+  await pushIdle();
+  await window.locator("[data-testid='file-row-spiral.gcode']").waitFor({ timeout: 10_000 });
+  await window.locator("[data-testid='file-row-spiral.gcode']").click();
+  await window.waitForTimeout(200);
+
+  await window.getByRole("button", { name: "Schedule job" }).click();
+  const dialog = window.getByRole("dialog", { name: "Schedule Job" });
+  await dialog.waitFor({ timeout: 5_000 });
+  await dialog.getByRole("radio").nth(1).check();
+  await dialog.getByLabel("Hours").fill("1");
+  await dialog.getByLabel("Minutes").fill("30");
+  await window.waitForTimeout(300);
+  await shotElement(window, "div[role='dialog'][aria-labelledby='schedule-job-title'] > div", "25-schedule-dialog.png", 16);
+});
+
+test("26-scheduled-job — job panel while a job waits to start", async () => {
+  await keepAlive();
+  const dialog = window.getByRole("dialog", { name: "Schedule Job" });
+  await dialog.getByRole("button", { name: "Schedule" }).click();
+  const panel = window.getByRole("status", { name: "Scheduled job" });
+  await panel.waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(1_200);
+  await shotElement(window, ".h-40", "26-scheduled-job.png", 0);
+  await panel.getByRole("button", { name: "Cancel schedule" }).click();
+  await panel.waitFor({ state: "detached", timeout: 5_000 });
+});
+
+test("27-toolpath-properties — toolpath preview with width and hairline controls", async () => {
+  await keepAlive();
+  // Selecting the job file in step 25 already loaded its preview.
+  if ((await window.locator("button[aria-label='Preview G-code text']").count()) === 0) {
+    await window.locator("[data-testid='file-row-spiral.gcode']").hover();
+    await window
+      .locator("[data-testid='file-row-spiral.gcode'] button[aria-label='Preview toolpath']")
+      .click();
+  }
+  await window.locator("button[aria-label='Preview G-code text']").waitFor({ timeout: 10_000 });
+  await window.waitForTimeout(500);
+  // Clear the canvas: close the jog panel and dismiss notifications.
+  const closeJog = window.locator("button[aria-label='Close jog controls']");
+  if (await closeJog.count()) await closeJog.first().click();
+  while ((await window.locator("button[aria-label='Dismiss']").count()) > 0) {
+    await window.locator("button[aria-label='Dismiss']").first().click();
+    await window.waitForTimeout(100);
+  }
+  const expand = window.locator("button[aria-label='Expand toolpath details']");
+  if (await expand.count()) await expand.first().click();
+  await window.waitForTimeout(300);
+  await shot(window, "27-toolpath-properties.png");
+});
+
+test("28-gcode-text-preview — read-only G-code text view", async () => {
+  await keepAlive();
+  await window.locator("button[aria-label='Preview G-code text']").click();
+  await window.locator("[aria-labelledby='gcode-preview-title']").waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(500);
+  await shot(window, "28-gcode-text-preview.png");
+  await window.keyboard.press("Escape");
+  await window.waitForTimeout(200);
+});
+
+test("29-sd-new-folder — New folder dialog in the file browser", async () => {
+  await keepAlive();
+  await window.getByRole("button", { name: "New folder" }).click();
+  const dialog = window.locator("div[role='dialog'][aria-labelledby='new-folder-dialog-title']");
+  await dialog.waitFor({ timeout: 5_000 });
+  await dialog.getByRole("textbox", { name: "Folder name" }).fill("plots");
+  await window.waitForTimeout(200);
+  await shotElement(window, "div[role='dialog'][aria-labelledby='new-folder-dialog-title'] > div", "29-sd-new-folder.png", 16);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await window.waitForTimeout(200);
+});
+
+test("30-console-history — console scrolled up, with Jump to latest", async () => {
+  await keepAlive();
+  for (let i = 0; i < 60; i++) {
+    await pushRendererEvent(
+      electronApp,
+      "fluidnc:console",
+      `<Idle|MPos:${(i * 1.5).toFixed(3)},${(i * 0.75).toFixed(3)},5.000|FS:0,0>`,
+    );
+  }
+  await window.waitForTimeout(200);
+  const log = window.locator("[aria-label='Console output']");
+  await log.evaluate((el) => {
+    el.scrollTop = el.scrollHeight / 2;
+    el.dispatchEvent(new Event("scroll"));
+  });
+  await window.waitForTimeout(300);
+  await shotElement(window, "main + div", "30-console-history.png", 0);
+  const jump = window.getByRole("button", { name: /Jump to latest/ });
+  if (await jump.count()) await jump.click();
+});
+
+test("31-ruler-units — right-click a ruler to switch units", async () => {
+  await keepAlive();
+  const main = await window.locator("main").first().boundingBox();
+  if (!main) throw new Error("no canvas");
+  await window.mouse.click(main.x + main.width * 0.45, main.y + main.height - 9, { button: "right" });
+  const menu = window.locator("[role='menu'][aria-label='Ruler units']");
+  await menu.waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(200);
+  const box = await menu.boundingBox();
+  if (!box) throw new Error("no menu");
+  await window.screenshot({
+    path: path.join(OUT_DIR, "31-ruler-units.png"),
+    animations: "disabled",
+    clip: { x: box.x - 240, y: box.y - 120, width: box.width + 480, height: main.y + main.height - box.y + 125 },
+  });
+  console.log("  ✓ 31-ruler-units.png");
+  await window.keyboard.press("Escape");
+  await window.mouse.click(main.x + 20, main.y + 20);
+  await window.waitForTimeout(200);
+});
+
+test("32-zero-z-puck — Zero Z menu for a machine with a puck height", async () => {
+  await keepAlive();
+  const jogPanel = window.locator(".fixed.z-30.bg-panel").first();
+  if ((await jogPanel.count()) === 0) {
+    await window.locator("button:has-text('Jog')").click();
+    await jogPanel.waitFor({ timeout: 5_000 });
+  }
+  await window.getByRole("button", { name: "Zero Z options" }).click();
+  await window.locator("[role='menu'][aria-label='Zero Z mode']").waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(200);
+  await shotElement(window, ".fixed.z-30.bg-panel", "32-zero-z-puck.png", 8);
+  await window.keyboard.press("Escape");
+  await window.waitForTimeout(200);
+});
+
+test("33-bed-mesh-section — Bed Mesh Compensation in the machine profile", async () => {
+  await keepAlive();
+  await openSettings();
+  await window.locator("div[role='dialog'] button:has-text('Machines')").first().click();
+  await window
+    .locator("div[role='dialog'] .w-52 .group button.flex-1.text-left")
+    .first()
+    .click();
+  await window.waitForTimeout(200);
+  const configure = window.getByRole("button", { name: /Configure Mesh/ });
+  await configure.scrollIntoViewIfNeeded();
+  await configure.click();
+  await window.locator("#bed-mesh-controls").waitFor({ timeout: 5_000 });
+  await window.locator("#bed-mesh-controls").scrollIntoViewIfNeeded();
+  await window.waitForTimeout(300);
+  await shot(window, "33-bed-mesh-section.png");
+});
+
+test("34-bed-mesh-wizard — the calibration wizard's first step", async () => {
+  await keepAlive();
+  await window.getByRole("button", { name: /Recalibrate|Calibrate/ }).first().click();
+  await window.locator("[aria-label='Calibration steps']").waitFor({ timeout: 5_000 });
+  await window.waitForTimeout(400);
+  await shot(window, "34-bed-mesh-wizard.png");
+  await window.getByRole("button", { name: "Cancel" }).last().click();
+  await window.waitForTimeout(300);
+  await closeSettings();
 });
