@@ -521,6 +521,18 @@ describe("MachineConfigDialog", () => {
     expect(useMachineStore.getState().activeConfigId).toBe(c2.id);
   });
 
+  it("disables Set as Active for the machine that is already active", async () => {
+    const c1 = createMachineConfig({ name: "First" });
+    const c2 = createMachineConfig({ name: "Second" });
+    useMachineStore.setState({ configs: [c1, c2], activeConfigId: c1.id });
+    render(<MachineConfigDialog onClose={onClose} />);
+    const button = screen.getByText("Set as Active").closest("button")!;
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", "This is already the active machine");
+    await userEvent.click(screen.getByText("Second"));
+    expect(button).toBeEnabled();
+  });
+
   // ── Save changes ────────────────────────────────────────────────────────
 
   it("saves changes when Save Changes clicked", async () => {
