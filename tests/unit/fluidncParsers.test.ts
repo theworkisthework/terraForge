@@ -41,6 +41,15 @@ describe("FluidNC parser modules", () => {
     expect(status.wpos).toEqual({ x: 0, y: 0, z: 0 });
   });
 
+  it("reads feed and spindle speed from FS:, leaving them unset without it", () => {
+    const withFs = parseMachineStatus("<Run|MPos:0.000,0.000,0.000|FS:3000,1>");
+    expect(withFs.feedRate).toBe(3000);
+    expect(withFs.spindleSpeed).toBe(1);
+    const withoutFs = parseMachineStatus("<Idle|MPos:0.000,0.000,0.000|F:0>");
+    expect(withoutFs.feedRate).toBeUndefined();
+    expect(withoutFs.spindleSpeed).toBeUndefined();
+  });
+
   it("parses firmware probe response", () => {
     const result = parseFirmwareProbeResponse(
       "FW version: FluidNC v4.0.1 # webcommunication: Sync: 80 # ...",
