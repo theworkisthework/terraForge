@@ -222,12 +222,40 @@ describe("ToolpathSection", () => {
       />,
     );
 
-    const width = screen.getByRole("spinbutton", { name: "Stroke width value" });
-    expect(width).toHaveValue(0.8);
+    const width = screen.getByRole("slider", { name: "Toolpath pen width" });
+    expect(width).toHaveValue("0.8");
+    expect(screen.getByText("0.8mm")).toBeDefined();
     fireEvent.change(width, { target: { value: "2" } });
     expect(onSetPenWidthMM).toHaveBeenCalledWith(2);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Hairline preview" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Hairline" }));
     expect(onSetHairline).toHaveBeenCalledWith(true);
+  });
+
+  it("disables the width slider while the hairline preview is on", () => {
+    render(
+      <ToolpathSection
+        toolpath={buildToolpath()}
+        fileName="sample.gcode"
+        selected
+        visible
+        colorized
+        opacity={1}
+        penWidthMM={0.8}
+        hairline
+        isJobActive={false}
+        fallbackFeedrate={300}
+        onToggleSelected={() => {}}
+        onSetVisible={() => {}}
+        onSetColorized={() => {}}
+        onSetOpacity={() => {}}
+        onSetPenWidthMM={() => {}}
+        onSetHairline={() => {}}
+        onClear={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole("slider", { name: "Toolpath pen width" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Hairline" })).toHaveAttribute("aria-checked", "true");
   });
 });

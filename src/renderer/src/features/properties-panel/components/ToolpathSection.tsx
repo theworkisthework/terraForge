@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -15,8 +15,6 @@ import {
 } from "../../../components/GcodePreviewDialog";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import { estimateDuration, formatBytes } from "../utils/toolpathMetrics";
-import { StrokeWidthSection } from "./StrokeWidthSection";
-import { DEFAULT_STROKE_WIDTH_MM } from "../../../../../types";
 
 /**
  * Lucide has no "palette-off" glyph, so overlay the same diagonal slash that
@@ -67,6 +65,7 @@ function ToolpathDetails({
   ToolpathSectionProps,
   "toolpath" | "opacity" | "penWidthMM" | "hairline" | "onSetOpacity" | "onSetPenWidthMM" | "onSetHairline"
 > & { duration: string }) {
+  const hairlineLabelId = useId();
   return (
     <div className="pl-6 pr-3 pb-2 pt-1 border-t border-border-ui/20 space-y-1">
       <div className="flex justify-between text-[10px]">
@@ -94,10 +93,10 @@ function ToolpathDetails({
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[10px] pt-1">
-        <span className="text-content-faint whitespace-nowrap">
-          Opacity
-        </span>
+      {/* Preview-only display settings, kept as compact as the stats above:
+          none of them change the G-code itself. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_3rem] items-center gap-x-2 gap-y-1 text-[10px] pt-1">
+        <span className="text-content-faint whitespace-nowrap">Opacity</span>
         <input
           type="range"
           min={10}
@@ -105,21 +104,51 @@ function ToolpathDetails({
           step={5}
           value={Math.round(opacity * 100)}
           onChange={(e) => onSetOpacity(Number(e.target.value) / 100)}
-          className="flex-1 accent-accent"
+          className="min-w-0 accent-accent"
           aria-label="Toolpath opacity"
         />
-        <span className="text-content font-mono w-8 text-right">
+        <span className="text-content font-mono text-right">
           {Math.round(opacity * 100)}%
         </span>
-      </div>
 
-      <StrokeWidthSection
-        strokeWidthMM={penWidthMM}
-        defaultStrokeWidthMM={DEFAULT_STROKE_WIDTH_MM}
-        hairline={hairline}
-        onChangeStrokeWidth={onSetPenWidthMM}
-        onChangeHairline={onSetHairline}
-      />
+        <span className={`text-content-faint whitespace-nowrap ${hairline ? "opacity-50" : ""}`}>
+          Width
+        </span>
+        <input
+          type="range"
+          min={0.1}
+          max={10}
+          step={0.1}
+          value={penWidthMM}
+          disabled={hairline}
+          onChange={(e) => onSetPenWidthMM(Number(e.target.value))}
+          className="min-w-0 accent-accent disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-label="Toolpath pen width"
+        />
+        <span className={`text-content font-mono text-right whitespace-nowrap ${hairline ? "opacity-50" : ""}`}>
+          {Math.round(penWidthMM * 100) / 100}mm
+        </span>
+
+        <span id={hairlineLabelId} className="text-content-faint whitespace-nowrap">
+          Hairline
+        </span>
+        <button
+          className={`col-span-2 justify-self-end relative inline-flex h-3.5 w-6 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors ${
+            hairline ? "bg-accent" : "bg-secondary"
+          }`}
+          role="switch"
+          aria-checked={hairline}
+          aria-labelledby={hairlineLabelId}
+          title="Draw the toolpath as thin lines of constant on-screen width instead of at the pen's width"
+          onClick={() => onSetHairline(!hairline)}
+        >
+          <span
+            className={`pointer-events-none inline-block h-2.5 w-2.5 rounded-full bg-white shadow transition-transform mt-px ${
+              hairline ? "translate-x-3" : "translate-x-0.5"
+            }`}
+          />
+        </button>
+      </div>
     </div>
   );
 }
