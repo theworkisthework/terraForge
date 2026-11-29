@@ -133,7 +133,7 @@ describe("StrokeWidthSection", () => {
   it("maps slider positions logarithmically and round-trips common widths", () => {
     // Each tenfold step in width is the same slider distance.
     expect(widthToSlider(1) - widthToSlider(0.1)).toBe(widthToSlider(10) - widthToSlider(1));
-    for (const width of [0.05, 0.1, 0.3, 0.5, 0.8, 1, 2.4, 5, 10, 15, 20]) {
+    for (const width of [0.03, 0.05, 0.1, 0.3, 0.5, 0.8, 1, 2.4, 5, 10, 15, 20]) {
       expect(sliderToWidth(widthToSlider(width))).toBeCloseTo(width, 5);
     }
   });

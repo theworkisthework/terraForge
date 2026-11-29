@@ -2,7 +2,7 @@ import { useId } from "react";
 import { MAX_STROKE_WIDTH_MM, MIN_STROKE_WIDTH_MM } from "../../../../../types";
 
 /** The slider's range, in mm. Typed widths may go beyond it, to the MIN/MAX limits. */
-export const SLIDER_MIN_MM = 0.05;
+export const SLIDER_MIN_MM = 0.03; // the finest fine-liners
 export const SLIDER_MAX_MM = 20;
 export const SLIDER_STEPS = 1000;
 
