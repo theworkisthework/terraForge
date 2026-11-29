@@ -1,7 +1,8 @@
-import { PenLine } from "lucide-react";
+import { Grid3x3, PenLine } from "lucide-react";
 import type { PageSize, PageTemplate } from "../../../../types";
 import { Button } from "../ui";
 import { DEFAULT_PAPER_COLOR, DEFAULT_PEN_COLOR, PAPER_PRESETS } from "../../utils/paper";
+import { useAppConfigStore } from "../../store/appConfigStore";
 
 const swatchClassName =
   "w-6 h-6 p-0 border border-border-ui rounded cursor-pointer bg-transparent [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-none";
@@ -17,6 +18,9 @@ export function PageTemplateControls({
   pageSizes,
   setPageTemplate,
 }: PageTemplateControlsProps) {
+  const showGrid = useAppConfigStore((s) => s.showGrid);
+  const setShowGrid = useAppConfigStore((s) => s.setShowGrid);
+
   return (
     <div className="flex items-center gap-1">
       <select
@@ -147,6 +151,18 @@ export function PageTemplateControls({
           />
         </div>
       )}
+
+      {/* Grid visibility — hiding it makes the page and margin easier to judge */}
+      <Button
+        variant="secondary"
+        size="icon-sm"
+        aria-pressed={showGrid}
+        aria-label="Show grid"
+        onClick={() => setShowGrid(!showGrid)}
+        title={showGrid ? "Hide the canvas grid" : "Show the canvas grid"}
+      >
+        <Grid3x3 size={14} aria-hidden="true" className={showGrid ? undefined : "opacity-40"} />
+      </Button>
 
       {/* Edit custom page sizes file */}
       <Button
