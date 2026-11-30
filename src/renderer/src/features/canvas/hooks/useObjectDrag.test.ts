@@ -241,6 +241,28 @@ describe("useObjectDrag", () => {
       });
     });
 
+    it("moves a centre-origin import down the screen when dragged down", () => {
+      // Centre origins store import y top-down, like top origins.
+      const imp = createSvgImport({ id: "imp1", x: 0, y: 0 });
+      useCanvasStore.setState({ imports: [imp] });
+      const updateImport = vi.fn<UpdateImport>();
+      const { result } = mountHook(updateImport, "center", 1);
+
+      act(() =>
+        result.current.onImportMouseDown(fakeMouseEvent(100, 100), "imp1"),
+      );
+      act(() =>
+        result.current.updateDragMove(
+          new MouseEvent("mousemove", { clientX: 130, clientY: 115 }),
+        ),
+      );
+
+      expect(updateImport).toHaveBeenCalledWith("imp1", {
+        x: 10,
+        y: 5,
+      });
+    });
+
     it("applies zoom to delta calculation", () => {
       const imp = createSvgImport({ id: "imp1", x: 0, y: 0 });
       useCanvasStore.setState({ imports: [imp] });
