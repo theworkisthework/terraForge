@@ -123,10 +123,11 @@ export function useObjectDrag(
       if (!dragging) return;
       const zoom = vpRef.current.zoom;
       const isBottom = origin === "bottom-left" || origin === "bottom-right";
-      const isCenter = origin === "center";
 
+      // Imports store y up from the bed's bottom for bottom origins and down
+      // from its top otherwise, centre included (see pageOffsetMM).
       const xSign = 1;
-      const ySign = isBottom || isCenter ? -1 : 1;
+      const ySign = isBottom ? -1 : 1;
 
       const dx =
         (xSign * (e.clientX - dragging.startMouseX)) / (MM_TO_PX * zoom);
