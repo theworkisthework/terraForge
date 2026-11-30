@@ -4,6 +4,7 @@ import { registerAppLifecycleHandlers } from "./bootstrap/lifecycle";
 import { createMainWindow, getMainWindow, safeSend } from "./bootstrap/window";
 import { confirmQuit, guardWindowClose, registerUnsavedChangesHandlers } from "./bootstrap/unsavedChanges";
 import { registerUnexpectedErrorHandlers } from "./bootstrap/unexpectedErrors";
+import { claimSingleInstance } from "./bootstrap/singleInstance";
 import {
   buildApplicationMenu,
   registerMenuStateHandlers,
@@ -28,6 +29,19 @@ import { PluginHostManager } from "./plugins/pluginHostManager";
 import { registerPluginScheme } from "./plugins/pluginSandbox";
 import { createPathGrants } from "./security/pathGrants";
 import type { MachineStatus } from "../types";
+
+// Before anything else: a second copy of the app must not read or write
+// settings, and could not use local storage anyway. It hands over to the
+// running one and exits now, so none of the set-up below runs.
+if (
+  !claimSingleInstance({
+    getMainWindow,
+    createMainWindow: () => guardWindowClose(createMainWindow()),
+  })
+) {
+  console.log("terraForge is already running; bringing its window forward.");
+  process.exit(0);
+}
 
 // First, so that a failure in anything below is reported.
 registerUnexpectedErrorHandlers({
