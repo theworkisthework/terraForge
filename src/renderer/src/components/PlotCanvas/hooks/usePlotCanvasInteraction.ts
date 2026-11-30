@@ -66,7 +66,7 @@ export function usePlotCanvasInteraction({
     updateRotateMove,
     endScale,
     endRotate,
-  } = useObjectScaleRotate(containerRef, vpRef, updateImport);
+  } = useObjectScaleRotate(containerRef, vpRef, updateImport, geometry.isBottom);
 
   // ── useGroupOBB ─── group scale / rotate + persistent OBB ───────────────────
   const {
