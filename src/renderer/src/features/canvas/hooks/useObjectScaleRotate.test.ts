@@ -52,7 +52,7 @@ describe("useObjectScaleRotate", () => {
     it("scaling and rotating are null on init", () => {
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, vi.fn()),
+        useObjectScaleRotate(containerRef, vpRef, vi.fn(), true),
       );
       expect(result.current.scaling).toBeNull();
       expect(result.current.rotating).toBeNull();
@@ -72,7 +72,7 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, vi.fn()),
+        useObjectScaleRotate(containerRef, vpRef, vi.fn(), true),
       );
       act(() =>
         result.current.onHandleMouseDown(
@@ -104,7 +104,7 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, vi.fn()),
+        useObjectScaleRotate(containerRef, vpRef, vi.fn(), true),
       );
       act(() =>
         result.current.onHandleMouseDown(
@@ -122,7 +122,7 @@ describe("useObjectScaleRotate", () => {
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, updateImport),
+        useObjectScaleRotate(containerRef, vpRef, updateImport, true),
       );
       act(() =>
         result.current.updateScaleMove(
@@ -143,7 +143,7 @@ describe("useObjectScaleRotate", () => {
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs(1);
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, updateImport),
+        useObjectScaleRotate(containerRef, vpRef, updateImport, true),
       );
       // Start scale at (100, 100) with br handle — dx=+positive grows br handle
       act(() =>
@@ -159,11 +159,11 @@ describe("useObjectScaleRotate", () => {
           new MouseEvent("mousemove", { clientX: 130, clientY: 100 }),
         ),
       );
-      expect(updateImport).toHaveBeenCalledWith("imp1", {
+      expect(updateImport).toHaveBeenCalledWith("imp1", expect.objectContaining({
         scale: expect.closeTo(1.1, 5),
         scaleX: undefined,
         scaleY: undefined,
-      });
+      }));
     });
 
     it("calls updateImport for independent axis scale on r handle", () => {
@@ -179,7 +179,7 @@ describe("useObjectScaleRotate", () => {
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs(1);
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, updateImport),
+        useObjectScaleRotate(containerRef, vpRef, updateImport, true),
       );
       act(() =>
         result.current.onHandleMouseDown(
@@ -210,14 +210,14 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs(1);
-      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport));
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport, true));
       act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", "br"));
       act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: 100, clientY: 130 })));
-      expect(updateImport).toHaveBeenCalledWith("imp1", {
+      expect(updateImport).toHaveBeenCalledWith("imp1", expect.objectContaining({
         scale: expect.closeTo(1.1, 5),
         scaleX: undefined,
         scaleY: undefined,
-      });
+      }));
     });
 
     it("maps a 90°-rotated import's r handle to vertical screen drags", () => {
@@ -225,7 +225,7 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs(1);
-      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport));
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport, true));
       act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", "r"));
       // Local +x points screen-down at 90°.
       act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: 100, clientY: 130 })));
@@ -239,10 +239,68 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs(1);
-      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport));
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport, true));
       act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", "br"));
       act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: 70, clientY: 70 })));
       expect(updateImport.mock.calls[0][1].scale).toBeCloseTo(1.1, 5);
+    });
+  });
+
+  describe("anchoring the opposite side", () => {
+    // 100×100 mm at scale 1 is 300×300 canvas px; a 30 px pull is 10%.
+    function drag(
+      handle: "tl" | "t" | "tr" | "r" | "br" | "b" | "bl" | "l",
+      to: [number, number],
+      extra: Partial<Parameters<typeof createSvgImport>[0]> = {},
+      isBottom = true,
+    ) {
+      const imp = createSvgImport({ id: "imp1", x: 50, y: 50, scale: 1, svgWidth: 100, svgHeight: 100, ...extra });
+      useCanvasStore.setState({ imports: [imp] });
+      const updateImport = vi.fn();
+      const { containerRef, vpRef } = makeRefs(1);
+      const { result } = renderHook(() => useObjectScaleRotate(containerRef, vpRef, updateImport, isBottom));
+      act(() => result.current.onHandleMouseDown(fakeCircleEvent(100, 100), "imp1", handle));
+      act(() => result.current.updateScaleMove(new MouseEvent("mousemove", { clientX: to[0], clientY: to[1] })));
+      return updateImport.mock.calls[0][1] as { x: number; y: number };
+    }
+
+    it("keeps the bottom-left corner when the tr handle is dragged", () => {
+      const p = drag("tr", [130, 100]);
+      expect(p.x).toBeCloseTo(50);
+      expect(p.y).toBeCloseTo(50);
+    });
+
+    it("keeps the top-right corner when the bl handle is dragged", () => {
+      // Grows 10 mm: the left edge moves left and the bottom edge moves down.
+      const p = drag("bl", [70, 100]);
+      expect(p.x).toBeCloseTo(40);
+      expect(p.y).toBeCloseTo(40);
+    });
+
+    it("keeps the right edge when the l handle is dragged", () => {
+      const p = drag("l", [70, 100], { scaleX: 1, scaleY: 1 });
+      expect(p.x).toBeCloseTo(40);
+      expect(p.y).toBeCloseTo(50);
+    });
+
+    it("keeps the top edge when the b handle is dragged on a top-origin bed", () => {
+      // Top origin: the canvas draws the top edge at bed y + height, so
+      // holding it while the height grows 10 mm takes 10 mm off y.
+      const p = drag("b", [100, 130], { scaleX: 1, scaleY: 1 }, false);
+      expect(p.x).toBeCloseTo(50);
+      expect(p.y).toBeCloseTo(40);
+    });
+
+    it("keeps the far corner on screen for a 90°-rotated import", () => {
+      // At 90° the local tl corner is screen top-right and local -x points
+      // up. Pulling it up 30 px grows the import 10% (300 → 330 px). The far
+      // (local br) corner, at screen bottom-left, holds, so the centre moves
+      // 15 px right and 15 px up. The unrotated box grows 15 px each side of
+      // that centre, so its left stays put and its bottom stays put: x and y
+      // are unchanged even though the import grew.
+      const p = drag("tl", [100, 70], { rotation: 90 });
+      expect(p.x).toBeCloseTo(50);
+      expect(p.y).toBeCloseTo(50);
     });
   });
 
@@ -252,7 +310,7 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, vi.fn()),
+        useObjectScaleRotate(containerRef, vpRef, vi.fn(), true),
       );
       act(() =>
         result.current.onHandleMouseDown(fakeCircleEvent(0, 0), "i1", "tl"),
@@ -267,7 +325,7 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, vi.fn()),
+        useObjectScaleRotate(containerRef, vpRef, vi.fn(), true),
       );
       act(() =>
         result.current.onRotateHandleMouseDown(
@@ -289,7 +347,7 @@ describe("useObjectScaleRotate", () => {
       useCanvasStore.setState({ imports: [imp] });
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, vi.fn()),
+        useObjectScaleRotate(containerRef, vpRef, vi.fn(), true),
       );
       // Centre of object at (100, 100) in SVG space; mouse at (110, 100) → angle = 0
       act(() =>
@@ -316,7 +374,7 @@ describe("useObjectScaleRotate", () => {
       const updateImport = vi.fn();
       const { containerRef, vpRef } = makeRefs();
       const { result } = renderHook(() =>
-        useObjectScaleRotate(containerRef, vpRef, updateImport),
+        useObjectScaleRotate(containerRef, vpRef, updateImport, true),
       );
       // Mouse at (110, 100) → startAngle = 0 (pointing east of centre at 100,100)
       act(() =>

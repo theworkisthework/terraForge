@@ -54,10 +54,45 @@ export function scalePatch(
   return patch;
 }
 
+/**
+ * Where the import must move to so the side opposite the dragged handle stays
+ * put on screen: the far corner for a corner handle, the far edge for an edge
+ * handle (whose own axis stays centred). Works in the import's own frame and
+ * turns the shift back onto the screen, since the import rotates about its
+ * centre. `isBottom` is whether bed y grows up the screen.
+ */
+export function anchoredPosition(
+  scaling: ScalingState,
+  newScaleX: number,
+  newScaleY: number,
+  isBottom: boolean,
+): { x: number; y: number } {
+  const dir = HANDLE_DIRECTIONS[scaling.handle];
+  const dW = scaling.startW * (newScaleX / scaling.startScaleX - 1);
+  const dH = scaling.startH * (newScaleY / scaling.startScaleY - 1);
+  // The centre moves half the growth toward the handle, in local axes.
+  const a = (dir.x * dW) / 2;
+  const b = (dir.y * dH) / 2;
+  const rad = (scaling.startRotation * Math.PI) / 180;
+  const cosA = Math.cos(rad);
+  const sinA = Math.sin(rad);
+  const dCx = a * cosA - b * sinA;
+  const dCy = a * sinA + b * cosA;
+  // Canvas top-left shift, then back to bed mm (see ImportLayer's left/top).
+  const dLeft = dCx - dW / 2;
+  const dTop = dCy - dH / 2;
+  const dHmm = dH / MM_TO_PX;
+  return {
+    x: scaling.startObjX + dLeft / MM_TO_PX,
+    y: scaling.startObjY + (isBottom ? -dTop / MM_TO_PX - dHmm : dTop / MM_TO_PX - dHmm),
+  };
+}
+
 export function useObjectScaleRotate(
   containerRef: RefObject<HTMLDivElement | null>,
   vpRef: RefObject<Vp>,
   updateImport: (id: string, patch: Partial<SvgImport>) => void,
+  isBottom: boolean,
 ) {
   const [scaling, setScaling] = useState<ScalingState | null>(null);
   const [rotating, setRotating] = useState<RotatingState | null>(null);
@@ -125,9 +160,12 @@ export function useObjectScaleRotate(
       const zoom = vpRef.current.zoom;
       const dx = (e.clientX - scaling.startMouseX) / zoom;
       const dy = (e.clientY - scaling.startMouseY) / zoom;
-      updateImport(scaling.id, scalePatch(scaling, dx, dy));
+      const patch = scalePatch(scaling, dx, dy);
+      const sX = patch.scale ?? patch.scaleX ?? scaling.startScaleX;
+      const sY = patch.scale ?? patch.scaleY ?? scaling.startScaleY;
+      updateImport(scaling.id, { ...patch, ...anchoredPosition(scaling, sX, sY, isBottom) });
     },
-    [scaling, vpRef, updateImport],
+    [scaling, vpRef, updateImport, isBottom],
   );
 
   const updateRotateMove = useCallback(
