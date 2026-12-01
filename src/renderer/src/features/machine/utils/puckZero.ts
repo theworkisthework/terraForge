@@ -1,4 +1,5 @@
 import { formatLength, type LengthUnit } from "../../../utils/units";
+import { parsePenCommand } from "../../canvas/utils/penState";
 
 /**
  * Which surface Zero Z treats as the pen's current position: the paper
@@ -44,17 +45,39 @@ export function formatPuckHeight(height: number, unit: LengthUnit = "mm"): strin
 }
 
 /**
+ * Which way the pen-up command moves Z: +1 or −1. Jobs raise and lower the
+ * pen with these commands, so they decide the direction, not the jog panel.
+ * Undefined when the commands can't tell: a missing Z word, equal Z values,
+ * or one command in machine coordinates (G53) and the other in work.
+ */
+export function penUpDirection(
+  penUpCommand: string | undefined,
+  penDownCommand: string | undefined,
+): 1 | -1 | undefined {
+  if (!penUpCommand || !penDownCommand) return undefined;
+  const up = parsePenCommand(penUpCommand);
+  const down = parsePenCommand(penDownCommand);
+  if (up.z === null || down.z === null || up.machineZ !== down.machineZ) return undefined;
+  const gap = up.z - down.z;
+  if (!Number.isFinite(gap) || gap === 0) return undefined;
+  return gap > 0 ? 1 : -1;
+}
+
+/**
  * The G-code that zeroes Z. On a puck the pen tip is `height` above the
- * paper, so its current Z is +height, or −height when the machine's Z axis
- * points down (invertZJogControls).
+ * paper, towards pen-up, so its current Z is `height` in the pen-up
+ * direction. That direction comes from the pen commands; the jog panel's
+ * invert setting is only the fallback when they don't show it.
  */
 export function zeroZCommand(
   mode: ZeroZMode,
   puckHeightMM: number | undefined,
-  invertZ: boolean,
+  pen: { penUpCommand?: string; penDownCommand?: string; invertZJogControls?: boolean },
 ): string {
   const height = mode === "puck" ? usablePuckHeight(puckHeightMM) : undefined;
   if (height === undefined) return "G10 L20 P1 Z0";
-  const z = invertZ ? -height : height;
-  return `G10 L20 P1 Z${z.toFixed(3)}`;
+  const up =
+    penUpDirection(pen.penUpCommand, pen.penDownCommand) ??
+    (pen.invertZJogControls ? -1 : 1);
+  return `G10 L20 P1 Z${(height * up).toFixed(3)}`;
 }

@@ -1200,7 +1200,7 @@ If the profile has a **Puck height** (see [Machine Configuration](#3-first-time-
 - The main part zeroes Z, and shows the Z value it will set: `0` on the paper, or the puck height on a puck.
 - The **▾** part opens a menu to choose **Zero on paper (Z0)** or **Zero on puck**.
 
-On a puck, the current Z is set to the puck height (`G10 L20 P1 Z<height>`, or a negative height if the profile inverts the jog Z direction), so the paper is still at Z0. The choice is remembered for each machine.
+On a puck, the current Z is set to the puck height (`G10 L20 P1 Z<height>`, or a negative height if the pen-up command moves Z negative), so the paper is still at Z0. The choice is remembered for each machine.
 
 ![The Zero Z menu for a machine with a puck height](../docs/resources/32-zero-z-puck.png)
 

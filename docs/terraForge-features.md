@@ -166,7 +166,7 @@
 - [x] Go-to-origin button (G0 X0 Y0)
 - [x] **Run Homing button in Jog panel** — sends `$H` to trigger the FluidNC homing cycle
 - [x] **Set Zero button in Jog panel** — sends `G10 L20 P1 X0 Y0` to make the current position X0 Y0 (Z unaffected)
-- [x] **Zero Z** — sets the current Z as Z0 (`G10 L20 P1 Z0`); disabled for solenoid pens. Once the machine has a puck height it becomes a split button: the main part zeroes in the selected mode and shows the Z it will set ("0" on paper, the puck height on a puck); the menu switches between **Zero on paper (Z0)** and **Zero on puck**. On a puck it sends `G10 L20 P1 Z<height>`, negated when jog Z is inverted. The mode is remembered per machine in local storage, not in the machine config
+- [x] **Zero Z** — sets the current Z as Z0 (`G10 L20 P1 Z0`); disabled for solenoid pens. Once the machine has a puck height it becomes a split button: the main part zeroes in the selected mode and shows the Z it will set ("0" on paper, the puck height on a puck); the menu switches between **Zero on paper (Z0)** and **Zero on puck**. On a puck it sends `G10 L20 P1 Z<height>`, negated when the pen-up command moves −Z (the jog invert setting is only the fallback when the pen commands have no comparable Z). The mode is remembered per machine in local storage, not in the machine config
 - [x] Jog panel shown/hidden via toolbar toggle
 - [x] Homing cycle button (`$H`) in main toolbar — disabled when not connected
 - [x] Floating draggable jog panel — jog panel opens as a fixed-position overlay; drag handle at the top allows repositioning anywhere on screen; last position preserved within the session

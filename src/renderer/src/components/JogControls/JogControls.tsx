@@ -104,7 +104,11 @@ export function JogControls({ onClose, onSetZero, showHoming = true, zOnly = fal
 
   const zeroZ = async () => {
     await window.terraForge.fluidnc.sendCommand(
-      zeroZCommand(zeroZMode, puckHeightMM, invertZJogControls),
+      zeroZCommand(zeroZMode, puckHeightMM, {
+        penUpCommand: penUp,
+        penDownCommand: penDown,
+        invertZJogControls,
+      }),
     );
   };
 

@@ -625,7 +625,7 @@ Z jog -- solenoid pen type sends configured penUpCommand/penDownCommand; servo/s
 
 Homing button ($H), Set Zero button (G10 L20 P1 X0 Y0; Z unaffected)
 
-Zero Z (G10 L20 P1 Z0); disabled for solenoid pens. With a puck height set it is a split button: paper (Z0) or puck (G10 L20 P1 Z<height>, negated when jog Z is inverted); the mode is remembered per machine in localStorage, not in MachineConfig
+Zero Z (G10 L20 P1 Z0); disabled for solenoid pens. With a puck height set it is a split button: paper (Z0) or puck (G10 L20 P1 Z<height>, negated when the pen-up command moves −Z; the jog invert setting is the fallback when the pen commands have no comparable Z); the mode is remembered per machine in localStorage, not in MachineConfig
 
 Job Control
 Upload G-code to SD (or run local file -- auto-uploads on job start if source is "local")
