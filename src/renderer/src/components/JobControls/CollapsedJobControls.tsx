@@ -125,7 +125,7 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
       : null;
   const primaryButtonTone = isJobRunning
     ? "bg-secondary hover:bg-secondary-hover text-content"
-    : "bg-accent hover:bg-accent-hover text-white";
+    : "bg-accent hover:bg-accent-hover text-on-accent";
   const primary = primaryAction(isJobRunning, isJobHeld, jobFileValid, scheduledJob !== null);
 
   const handlePrimaryAction = async (e: React.MouseEvent<HTMLButtonElement>) => {

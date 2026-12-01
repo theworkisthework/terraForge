@@ -45,7 +45,7 @@ export function MachineSelector({
         <Button
           variant="secondary"
           onClick={handleDisconnect}
-          className="hover:bg-accent"
+          className="hover:bg-accent hover:text-on-accent"
           title="Disconnect from the machine"
         >
           Disconnect

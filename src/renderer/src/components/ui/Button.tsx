@@ -3,7 +3,7 @@ import { type ButtonHTMLAttributes, type ReactNode, forwardRef } from "react";
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 export type ButtonVariant =
-  | "primary" // bg-accent hover:bg-accent-hover text-white
+  | "primary" // bg-accent hover:bg-accent-hover text-on-accent
   | "secondary" // bg-secondary hover:bg-secondary-hover text-content
   | "ghost" // text-content-faint hover:text-content (no bg)
   | "ghost-hover" // text-content-muted hover:text-content hover:bg-secondary/40
@@ -35,7 +35,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 // ── Class maps ─────────────────────────────────────────────────────────────────
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-accent hover:bg-accent-hover text-white",
+  primary: "bg-accent hover:bg-accent-hover text-on-accent",
   secondary: "bg-secondary hover:bg-secondary-hover text-content",
   ghost: "text-content-faint hover:text-content",
   "ghost-hover": "text-content-muted hover:text-content hover:bg-secondary/40",
@@ -77,7 +77,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const variantCls =
       variant === "toggle"
         ? selected
-          ? "bg-accent text-white"
+          ? "bg-accent text-on-accent"
           : "bg-secondary hover:bg-secondary-hover text-content"
         : variantClasses[variant];
 

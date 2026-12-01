@@ -49,7 +49,7 @@ export function MachineConnectButton({ selectedId, isNew, isDirty }: Props) {
         <Button
           variant="secondary"
           size="lg"
-          className="hover:bg-accent"
+          className="hover:bg-accent hover:text-on-accent"
           disabled={busy}
           onClick={async () => {
             if (!activeConfig) return;
