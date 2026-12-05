@@ -3,6 +3,7 @@ import { render, fireEvent, act } from "@testing-library/react";
 import { useCanvasStore } from "@renderer/store/canvasStore";
 import { useMachineStore } from "@renderer/store/machineStore";
 import { PlotCanvas } from "@renderer/components/PlotCanvas";
+import { MM_TO_PX, PAD } from "@renderer/features/canvas/constants";
 import {
   createSvgImport,
   createSvgPath,
@@ -21,6 +22,7 @@ beforeEach(() => {
     showCentreMarker: true,
     plotProgressCuts: "",
     plotProgressRapids: "",
+    pageTemplate: null,
   });
   useMachineStore.setState({
     configs: [],
@@ -84,6 +86,25 @@ describe("PlotCanvas", () => {
     // Should have a rect element for the bed
     const rects = container.querySelectorAll("rect");
     expect(rects.length).toBeGreaterThan(0);
+  });
+
+  it("draws the page where the active machine's page offset puts it", () => {
+    const cfg = createMachineConfig({
+      bedWidth: 300,
+      bedHeight: 200,
+      origin: "bottom-left",
+      pageOffset: { x: 40, y: 10 },
+    });
+    useMachineStore.setState({ configs: [cfg], activeConfigId: cfg.id });
+    useCanvasStore.setState({
+      pageTemplate: { sizeId: "test-a6", landscape: false, marginMM: 0 },
+      pageSizes: [{ id: "test-a6", name: "A6", widthMM: 105, heightMM: 148 }],
+    });
+    const { getByText } = render(<PlotCanvas />);
+    const page = getByText("A6 Portrait").closest("g")!.querySelector("rect")!;
+    // 40 mm in from the left; bottom edge 10 mm up from the bed's bottom.
+    expect(Number(page.getAttribute("x"))).toBeCloseTo(PAD + 40 * MM_TO_PX);
+    expect(Number(page.getAttribute("y"))).toBeCloseTo(PAD + (200 - 148 - 10) * MM_TO_PX);
   });
 
   it("renders grid lines", () => {

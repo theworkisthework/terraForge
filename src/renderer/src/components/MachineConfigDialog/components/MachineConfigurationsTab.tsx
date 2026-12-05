@@ -5,6 +5,7 @@ import { MachineGeneralSection } from "./Machine/MachineGeneralSection";
 import { MachinePenCommandsSection } from "./Machine/MachinePenCommandsSection";
 import { MachineConnectionSection } from "./Machine/MachineConnectionSection";
 import { BedMeshSection } from "./Machine/BedMeshSection";
+import { MachinePagePositionSection } from "./Machine/MachinePagePositionSection";
 import { MachineInkStationsSection } from "./Machine/MachineInkStationsSection";
 
 interface MachineConfigurationsTabProps {
@@ -41,6 +42,8 @@ export function MachineConfigurationsTab({
           <MachinePenCommandsSection controller={controller} />
           <MachineConnectionSection controller={controller} />
         </fieldset>
+        {/* Outside the lock: the pen's position is taken with the machine connected. */}
+        <MachinePagePositionSection controller={controller} />
         <BedMeshSection controller={controller} />
 
         {/* Outside the lock: stations are tuned with the machine connected. */}

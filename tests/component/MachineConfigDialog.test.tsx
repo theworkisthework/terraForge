@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useMachineStore } from "@renderer/store/machineStore";
 import { MachineConfigDialog } from "@renderer/components/MachineConfigDialog";
 import { useAppConfigStore } from "@renderer/store/appConfigStore";
+import { useCanvasStore } from "@renderer/store/canvasStore";
 import { createMachineConfig } from "../helpers/factories";
 import { DEFAULT_INK_SERVICE_STATIONS } from "../../src/types";
 
@@ -1005,4 +1006,72 @@ describe("MachineConfigDialog", () => {
     // Dialog should still render normally after catch sets portList=[]
     expect(screen.getByText("Machines")).toBeInTheDocument();
   });
+
+  // ── Page position ──────────────────────────────────────────────────────
+
+  describe("page position", () => {
+    const saveMachineConfig = () => window.terraForge.config.saveMachineConfig as ReturnType<typeof vi.fn>;
+
+    it("takes the pen's work position while connected, and saving writes it with the machine locked", async () => {
+      useMachineStore.setState({
+        connected: true,
+        status: {
+          state: "Idle",
+          raw: "<Idle|MPos:-180.000,-150.000,0.000|WCO:-300.000,-200.000,0.000>",
+          mpos: { x: -180, y: -150, z: 0 },
+          wpos: { x: 120.004, y: 50, z: 0 },
+          wco: { x: -300, y: -200, z: 0 },
+        },
+      });
+      render(<MachineConfigDialog onClose={onClose} />);
+      await act(async () => {});
+
+      await userEvent.click(screen.getByRole("button", { name: /Use pen position/ }));
+      expect(screen.getByLabelText("Page X (mm)")).toHaveValue(120);
+      expect(screen.getByLabelText("Page Y (mm)")).toHaveValue(50);
+
+      await userEvent.click(screen.getByText("Save Changes"));
+      const [saved] = saveMachineConfig().mock.calls.at(-1)!;
+      expect(saved.pageOffset).toEqual({ x: 120, y: 50 });
+    });
+
+    it("can't take the pen's position without the machine connected", async () => {
+      render(<MachineConfigDialog onClose={onClose} />);
+      await act(async () => {});
+      expect(screen.getByRole("button", { name: /Use pen position/ })).toBeDisabled();
+    });
+
+    it("lets a negative value be typed", async () => {
+      render(<MachineConfigDialog onClose={onClose} />);
+      await act(async () => {});
+      const x = screen.getByLabelText("Page X (mm)");
+      await userEvent.clear(x);
+      await userEvent.type(x, "-12.5");
+      expect(x).toHaveValue(-12.5);
+      await userEvent.click(screen.getByText("Save Changes"));
+      const [saved] = saveMachineConfig().mock.calls.at(-1)!;
+      expect(saved.pageOffset).toEqual({ x: -12.5, y: 0 });
+    });
+
+    it("says when the page shown on the canvas runs past the bed", async () => {
+      useCanvasStore.setState({
+        pageTemplate: { sizeId: "test-a5", landscape: false, marginMM: 10 },
+        pageSizes: [{ id: "test-a5", name: "A5", widthMM: 148, heightMM: 210 }],
+      });
+      render(<MachineConfigDialog onClose={onClose} />);
+      await act(async () => {});
+      // The 300 × 200 bed is shorter than A5 portrait already.
+      expect(screen.getByRole("alert")).toHaveTextContent("A5 portrait runs past the edge of the bed here.");
+
+      useCanvasStore.setState({ pageTemplate: { sizeId: "test-a5", landscape: true, marginMM: 10 } });
+      await act(async () => {});
+      expect(screen.getByText("A5 landscape fits on the bed here.")).toBeInTheDocument();
+
+      const x = screen.getByLabelText("Page X (mm)");
+      await userEvent.clear(x);
+      await userEvent.type(x, "100");
+      expect(screen.getByRole("alert")).toHaveTextContent("A5 landscape runs past the edge of the bed here.");
+    });
+  });
 });
+

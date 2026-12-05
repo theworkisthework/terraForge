@@ -150,7 +150,19 @@ The Settings dialog has two tabs:
 - **↑ Export** — saves all profiles to a `.json` file for backup or sharing.
 - **↓ Import** — merges profiles from a `.json` file; duplicates (by ID or name) are skipped.
 
-> **Note:** You cannot edit the **active** profile while the machine is connected. A 🔒 banner appears and its fields become read-only, apart from its Paint/Ink Stations (below). Non-active profiles can be edited at any time.
+> **Note:** You cannot edit the **active** profile while the machine is connected. A 🔒 banner appears and its fields become read-only, apart from its Page Position and Paint/Ink Stations (below). Non-active profiles can be edited at any time.
+
+### Page Position
+
+By default the page template sits in the origin's corner of the bed, at X0 Y0, or centred on the bed for a centre origin. If your paper sits somewhere else, you could jog to it and set X0 Y0 there. **Page Position** moves the page to the paper instead, so X0 Y0 can stay at the homed position. That matters if you use [Bed Mesh Compensation](#bed-mesh-compensation-experimental): the mesh is measured from X0 Y0, so it only lines up with the bed while X0 Y0 stays where it was during calibration.
+
+- **Page X** and **Page Y** — how far the paper's corner nearest X0 Y0 is from X0 Y0, in mm along the machine's axes. For a centre origin, it's how far the centre of the paper is from X0 Y0.
+- **Use pen position** — jog the pen to that corner of the paper (or its centre, for a centre origin) and click this to fill in Page X and Page Y. You need to be connected to this profile's machine, with X0 Y0 where you normally keep it.
+- Beside the button, terraForge says whether the page shown on the canvas fits on the bed at this position.
+
+The page outline, the paper fill, **Align to template** and G-code page clipping all follow the page position, and new imports are placed on the page. Artwork already on the canvas stays where it is, so move it onto the page after you change the position. Like the stations, the page position can be edited and saved while the machine is connected.
+
+For machines without end stops, choose a repeatable place for X0 Y0, such as a corner stop or a mark on the bed. Set X0 Y0 there every time and use Page Position for the paper. A small difference in where you set X0 Y0 moves everything together and makes no real difference to a bed mesh.
 
 ### Paint/Ink Stations (Experimental)
 
@@ -199,6 +211,8 @@ Click **Calibrate…** (or **Recalibrate…**) to open the calibration wizard. I
 While the wizard is moving the machine, **Cancel** becomes **Stop**, which stops the machine at once. To change an earlier step, click it in the list of steps at the top; the points probed so far are discarded.
 
 Once a mesh is saved, **Enable bed mesh compensation** switches it on or off. While it is on, generated G-code follows the mesh: the pen-down height is adjusted point by point, interpolated between the probed points, and long lines are split where they cross the mesh grid so they follow it too. G-code made while it was off, or before the mesh was calibrated, is not compensated, so generate it again after you change the mesh.
+
+The mesh is measured from X0 Y0, so it only lines up with the bed while X0 Y0 stays where it was during calibration. If you set X0 Y0 at the paper instead, the corrections move with it and land on the wrong part of the bed. Keep X0 Y0 at the homed position and place the paper with [Page Position](#page-position) instead. A mesh calibrated with **Home Automatically** records where X0 Y0 was. If X0 Y0 has moved more than 1 mm from there when you start a job with compensation on, terraForge asks before starting.
 
 The mesh belongs to the profile, so it is exported and imported along with it.
 
@@ -1375,7 +1389,7 @@ A layout file is checked when it is opened. A file that is not a terraForge layo
 
 ### Page Templates
 
-A page template overlays a paper-size boundary on the canvas as a visual guide for print-size artwork. The overlay is non-interactive and renders below your imports.
+A page template overlays a paper-size boundary on the canvas as a visual guide for print-size artwork. The overlay is non-interactive and renders below your imports. It sits in the origin's corner of the bed, or centred for a centre origin, unless the machine profile sets a [Page Position](#page-position).
 
 **Built-in page sizes:**
 
