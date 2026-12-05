@@ -146,10 +146,17 @@ export function normalizeMachineConfig(config: MachineConfig): MachineConfig {
     | undefined;
   const legacySpeed = typeof legacy === "number" && legacy >= 1 ? legacy : 3000;
   const penType = normalizePenType(config.penType);
-  const { inkServiceStations: _stations, puckHeightMM, ...rest } = config;
+  const { inkServiceStations: _stations, puckHeightMM, pageOffset, ...rest } = config;
   const inkServiceStations = normalizeInkServiceStations(config.inkServiceStations);
   return {
     ...rest,
+    // Kept only when it moves the page: 0, 0 is the same as none.
+    ...(pageOffset &&
+    Number.isFinite(pageOffset.x) &&
+    Number.isFinite(pageOffset.y) &&
+    (pageOffset.x !== 0 || pageOffset.y !== 0)
+      ? { pageOffset: { x: pageOffset.x, y: pageOffset.y } }
+      : {}),
     // Left out, not written as undefined or empty, when there are none to keep.
     ...(inkServiceStations && inkServiceStations.length > 0 ? { inkServiceStations } : {}),
     ...(typeof puckHeightMM === "number" && Number.isFinite(puckHeightMM) && puckHeightMM > 0

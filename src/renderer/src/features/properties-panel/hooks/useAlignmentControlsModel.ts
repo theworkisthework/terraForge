@@ -10,6 +10,8 @@ interface UseAlignmentControlsModelArgs {
   pageH: number;
   marginMM: number;
   canAlignToTemplate: boolean;
+  /** The machine's page offset (`MachineConfig.pageOffset`). */
+  pageOffset?: { x: number; y: number };
   templateAlignEnabled: boolean;
   templateAlignTarget: "page" | "margin";
   onAlignX: (x: number) => void;
@@ -28,6 +30,7 @@ export function useAlignmentControlsModel({
   pageH,
   marginMM,
   canAlignToTemplate,
+  pageOffset,
   templateAlignEnabled,
   templateAlignTarget,
   onAlignX,
@@ -40,9 +43,10 @@ export function useAlignmentControlsModel({
       : 0
     : 0;
   // The page sits where the canvas draws it (and the G-code clips to it):
-  // in the origin's corner, or centred on the bed for a centre origin.
+  // in the origin's corner, or centred on the bed for a centre origin,
+  // moved by the machine's page offset.
   const page = useTemplateBounds
-    ? pageOffsetMM(bedFrameFor(origin, bedW, bedH), pageW, pageH)
+    ? pageOffsetMM(bedFrameFor(origin, bedW, bedH, pageOffset), pageW, pageH)
     : { x: 0, y: 0 };
   const minX = useTemplateBounds ? page.x + inset : 0;
   const maxX = useTemplateBounds ? page.x + pageW - inset : bedW;

@@ -140,4 +140,20 @@ describe("createStatusParser", () => {
   it("falls back to MPos until a WCO has been seen", () => {
     expect(createStatusParser()("<Idle|MPos:1.000,2.000,3.000>").wpos).toEqual({ x: 1, y: 2, z: 3 });
   });
+
+  it("gives the work offset once one is known", () => {
+    const parse = createStatusParser();
+    expect(parse("<Idle|MPos:1.000,2.000,3.000>").wco).toBeUndefined();
+    expect(parse("<Idle|MPos:1.000,2.000,3.000|WCO:-20.000,-10.000,0.000>").wco).toEqual({ x: -20, y: -10, z: 0 });
+    expect(parse("<Idle|MPos:4.000,2.000,3.000>").wco).toEqual({ x: -20, y: -10, z: 0 });
+  });
+
+  it("works the work offset out from WPos alongside MPos", () => {
+    expect(parseMachineStatus("<Idle|MPos:10.000,20.000,0.000|WPos:4.000,5.000,0.000>").wco).toEqual({
+      x: 6,
+      y: 15,
+      z: 0,
+    });
+  });
 });
+

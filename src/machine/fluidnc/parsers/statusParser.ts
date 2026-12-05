@@ -49,6 +49,14 @@ export function parseMachineStatus(raw: string, lastWco?: Xyz): MachineStatus {
       ? { x: mpos.x - wco.x, y: mpos.y - wco.y, z: mpos.z - wco.z }
       : { ...mpos };
 
+  // The work offset, when it is known: reported now or before, or given by
+  // an explicit WPos alongside MPos.
+  const workOffset =
+    wco ??
+    (wposMatch && mposMatch
+      ? { x: mpos.x - wpos.x, y: mpos.y - wpos.y, z: mpos.z - wpos.z }
+      : undefined);
+
   const lineNum = lnMatch ? parseInt(lnMatch[1], 10) : undefined;
   const lineTotal =
     lnMatch?.[2] !== undefined ? parseInt(lnMatch[2], 10) : undefined;
@@ -56,7 +64,17 @@ export function parseMachineStatus(raw: string, lastWco?: Xyz): MachineStatus {
   const feedRate = fsMatch ? +fsMatch[1] : undefined;
   const spindleSpeed = fsMatch ? +fsMatch[2] : undefined;
 
-  return { raw, state, mpos, wpos, feedRate, spindleSpeed, lineNum, lineTotal };
+  return {
+    raw,
+    state,
+    mpos,
+    wpos,
+    ...(workOffset ? { wco: workOffset } : {}),
+    feedRate,
+    spindleSpeed,
+    lineNum,
+    lineTotal,
+  };
 }
 
 /**

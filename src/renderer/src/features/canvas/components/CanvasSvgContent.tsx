@@ -9,6 +9,7 @@ import type { Vp } from "../types";
 import { BedLayer } from "./BedLayer";
 import { GridLayer } from "./GridLayer";
 import { PageTemplateOverlay } from "./PageTemplateOverlay";
+import { useMachineStore } from "../../../store/machineStore";
 import { InkServiceStationsOverlay } from "./InkServiceStationsOverlay";
 import { ToolpathHitAreaOverlay } from "./ToolpathHitAreaOverlay";
 import { ImportLayer } from "./ImportLayer";
@@ -80,6 +81,8 @@ export function CanvasSvgContent({
   justDraggedRef,
   svgRef,
 }: CanvasSvgContentProps) {
+  // The active machine's, like the bed the page sits on.
+  const pageOffset = useMachineStore((s) => s.activeConfig()?.pageOffset);
   return (
     <svg
       ref={svgRef}
@@ -109,7 +112,7 @@ export function CanvasSvgContent({
         pageTemplate={pageTemplate}
         pageSizes={pageSizes}
         vp={vp}
-        bed={{ isCenter, isRight, isBottom, bedW, bedH }}
+        bed={{ isCenter, isRight, isBottom, bedW, bedH, ...(pageOffset ? { pageOffset } : {}) }}
       />
 
       <InkServiceStationsOverlay

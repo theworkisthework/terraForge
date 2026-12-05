@@ -67,4 +67,28 @@ describe("initialImportPosition", () => {
       }
     }
   });
+
+  // A new import lands on the paper: flush in the page's near corner, or
+  // centred on the page, wherever the page offset puts it.
+  it.each(["bottom-left", "bottom-right", "top-left", "top-right", "center"])(
+    "places a %s import on the offset page when plotted",
+    (origin) => {
+      const pageOffset = { x: 30, y: 15 };
+      const config = createMachineConfig({ origin: origin as never, bedWidth: 300, bedHeight: 200, pageOffset });
+      const { x, y } = initialImportPosition(W, H, config);
+      const raw = { x, y, scale: 1, rotation: 0, originalWidth: W, originalHeight: H } as VectorObject;
+      const obj = normalizeTopDownAnchorObject(raw, config) ?? raw;
+      const corners = [[0, 0], [W, 0], [0, H], [W, H]].map(([sx, sy]) => transformPt(obj, config, sx, sy));
+      const xs = corners.map((p) => p.x);
+      const ys = corners.map((p) => p.y);
+      if (origin === "center") {
+        expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(pageOffset.x, 9);
+        expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(pageOffset.y, 9);
+      } else {
+        expect(Math.min(...xs)).toBeCloseTo(pageOffset.x, 9);
+        expect(Math.min(...ys)).toBeCloseTo(pageOffset.y, 9);
+      }
+    },
+  );
 });
+

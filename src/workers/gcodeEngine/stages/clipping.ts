@@ -1,4 +1,5 @@
 import type { MachineConfig } from "../../../types";
+import { pageOffsetOf } from "../../../types/pageOffset";
 import type { Pt } from "./geometryFlattening";
 
 export type Subpath = Pt[];
@@ -21,9 +22,10 @@ function clampMargin(
 /**
  * Resolve the page clip rectangle in machine coordinates for the current origin.
  *
- * For corner origins, page clip remains anchored at machine (0,0) in that
- * origin's coordinate space. For center origin, page clip is centered around
- * machine (0,0).
+ * For corner origins the page's near corner sits at the machine's page
+ * offset from (0,0) in that origin's coordinate space; for a centre origin
+ * the page is centred on the offset. The offset is 0, 0 unless the machine
+ * sets one.
  */
 export function resolvePageClipRect(
   config: MachineConfig,
@@ -34,21 +36,22 @@ export function resolvePageClipRect(
     pageClip.heightMM,
     pageClip.marginMM,
   );
+  const offset = pageOffsetOf(config);
 
   if (config.origin === "center") {
     return {
-      xMin: -pageClip.widthMM / 2 + margin,
-      xMax: pageClip.widthMM / 2 - margin,
-      yMin: -pageClip.heightMM / 2 + margin,
-      yMax: pageClip.heightMM / 2 - margin,
+      xMin: offset.x - pageClip.widthMM / 2 + margin,
+      xMax: offset.x + pageClip.widthMM / 2 - margin,
+      yMin: offset.y - pageClip.heightMM / 2 + margin,
+      yMax: offset.y + pageClip.heightMM / 2 - margin,
     };
   }
 
   return {
-    xMin: margin,
-    xMax: pageClip.widthMM - margin,
-    yMin: margin,
-    yMax: pageClip.heightMM - margin,
+    xMin: offset.x + margin,
+    xMax: offset.x + pageClip.widthMM - margin,
+    yMin: offset.y + margin,
+    yMax: offset.y + pageClip.heightMM - margin,
   };
 }
 

@@ -9,6 +9,7 @@ import { useCanvasStore } from "../../store/canvasStore";
 import { selectJobControlsCanvasState } from "../../store/canvasSelectors";
 import { useStableMachineState } from "../../hooks/useStableMachineState";
 import { useJobStartHandler } from "./useJobStartHandler";
+import { useBedMeshOriginGuard } from "../../features/machine/hooks/useBedMeshOriginGuard";
 import { sendJobControl } from "../../features/machine/utils/jobControl";
 import { useJobEta } from "./useJobEta";
 import { JobProgress } from "./JobProgress";
@@ -84,6 +85,7 @@ export function JobControls() {
   });
 
   const { startJob, scheduleJob } = useJobStartHandler();
+  const meshGuard = useBedMeshOriginGuard();
 
   const btn = (
     label: string,
@@ -138,11 +140,13 @@ export function JobControls() {
           file={jobFileValid ? effectiveJobFile : null}
           disabled={gcodePreviewLoading}
           onStart={() => {
-            if (effectiveJobFile) startJob(effectiveJobFile);
+            if (effectiveJobFile) meshGuard.guard(() => void startJob(effectiveJobFile));
           }}
-          onSchedule={() => setShowSchedule(true)}
+          onSchedule={() => meshGuard.guard(() => setShowSchedule(true))}
         />
       )}
+
+      {meshGuard.dialog}
 
       {showSchedule && effectiveJobFile && (
         <ScheduleJobDialog
