@@ -823,12 +823,28 @@ describe("JogControls — Zero Z split button (puck zeroing)", () => {
     expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z3.000");
   });
 
-  it("uses a negative puck height when Z jog is inverted", async () => {
-    setupPuck({ invertZJogControls: true });
+  async function zeroOnPuck() {
     render(<JogControls />);
     await userEvent.click(screen.getByRole("button", { name: "Zero Z options" }));
     await userEvent.click(screen.getByRole("menuitemradio", { name: /Zero on puck/ }));
     await userEvent.click(screen.getByRole("button", { name: "Zero Z on puck" }));
+  }
+
+  it("uses a negative puck height when pen-up moves -Z", async () => {
+    setupPuck({ penUpCommand: "G0Z-15", penDownCommand: "G0Z0" });
+    await zeroOnPuck();
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z-3.000");
+  });
+
+  it("follows the pen commands, not the jog invert setting (#209)", async () => {
+    setupPuck({ invertZJogControls: true });
+    await zeroOnPuck();
+    expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z3.000");
+  });
+
+  it("falls back to the jog invert setting when the pen commands have no Z", async () => {
+    setupPuck({ penUpCommand: "M900", penDownCommand: "M901", invertZJogControls: true });
+    await zeroOnPuck();
     expect(window.terraForge.fluidnc.sendCommand).toHaveBeenCalledWith("G10 L20 P1 Z-3.000");
   });
 
