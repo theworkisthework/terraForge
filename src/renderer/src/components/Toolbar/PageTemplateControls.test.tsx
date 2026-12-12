@@ -27,25 +27,23 @@ describe("PageTemplateControls grid toggle", () => {
 
 describe("PageTemplateControls page list", () => {
   beforeEach(() => {
+    useAppConfigStore.setState({ pageMenuOpenGroups: ["Custom"] });
     useCanvasStore.getState().setCustomPageSizes([]);
     vi.mocked(window.terraForge.config.saveCustomPageSizes).mockResolvedValue(undefined);
   });
 
-  it("lists the page sizes under their groups, custom sizes first", () => {
+  it("chooses a page from the page menu", async () => {
+    const setPageTemplate = vi.fn();
     render(
-      <PageTemplateControls
-        pageTemplate={null}
-        pageSizes={mergePageSizes([{ id: "card", name: "Card", widthMM: 100, heightMM: 150 }])}
-        setPageTemplate={() => {}}
-       
-      />,
+      <PageTemplateControls pageTemplate={null} pageSizes={mergePageSizes([])} setPageTemplate={setPageTemplate} />,
     );
 
-    const groups = screen.getAllByRole("group").map((g) => g.getAttribute("label"));
-    expect(groups[0]).toBe("Custom");
-    expect(groups).toEqual(expect.arrayContaining(["ISO A", "US", "Photo & card", "Postcards", "Envelopes"]));
-    // Under both Photo & card and Postcards.
-    expect(screen.getAllByRole("option", { name: "4×6 in" })).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Page: No page" }));
+    await userEvent.click(screen.getByRole("treeitem", { name: /^Standard/ }));
+    await userEvent.click(screen.getByRole("treeitem", { name: /^ISO A/ }));
+    await userEvent.click(screen.getByRole("treeitem", { name: "A4" }));
+
+    expect(setPageTemplate).toHaveBeenCalledWith({ sizeId: "a4", landscape: true, marginMM: 20 });
   });
 
   it("opens the Custom Page Sizes dialog from the pencil", async () => {

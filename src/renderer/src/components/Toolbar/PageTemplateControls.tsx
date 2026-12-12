@@ -4,8 +4,8 @@ import { Button, LengthInput } from "../ui";
 import { DEFAULT_PAPER_COLOR, DEFAULT_PEN_COLOR, PAPER_PRESETS } from "../../utils/paper";
 import { useAppConfigStore } from "../../store/appConfigStore";
 import { unitLabel } from "../../utils/units";
-import { groupPageSizes } from "../../utils/pageSizes";
 import { PageSizeEditButton } from "./PageSizeEditButton";
+import { PageSizeSelect } from "./PageSizeSelect";
 
 const swatchClassName =
   "w-6 h-6 p-0 border border-border-ui rounded cursor-pointer bg-transparent [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-none";
@@ -27,13 +27,11 @@ export function PageTemplateControls({
 
   return (
     <div className="flex items-center gap-1">
-      <select
-        className="bg-app border border-border-ui rounded px-2 py-1 text-sm text-content max-w-[110px]"
-        value={pageTemplate?.sizeId ?? "none"}
-        title="Page template — adds a size guide overlay to the canvas"
-        onChange={(e) => {
-          const id = e.target.value;
-          if (id === "none") {
+      <PageSizeSelect
+        value={pageTemplate?.sizeId ?? null}
+        pageSizes={pageSizes}
+        onChange={(id) => {
+          if (id === null) {
             setPageTemplate(null);
           } else {
             setPageTemplate({
@@ -44,18 +42,7 @@ export function PageTemplateControls({
             });
           }
         }}
-      >
-        <option value="none">No page</option>
-        {groupPageSizes(pageSizes).map(({ group, sizes }) => (
-          <optgroup key={group} label={group}>
-            {sizes.map((ps) => (
-              <option key={ps.id} value={ps.id}>
-                {ps.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
+      />
 
       {/* Portrait / landscape toggle — only shown when a page is selected */}
       {pageTemplate && (

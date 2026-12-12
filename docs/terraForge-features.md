@@ -269,10 +269,11 @@
 
 ### Page Templates
 
-- [x] Built-in page sizes, grouped in the page menu: ISO A (A0–A7), ISO SRA (SRA0–SRA4), ISO B (B3–B6), US (Letter, Legal, Tabloid, Half Letter, Executive, ANSI C), photo & card (3×5–8×10 in), art paper (9×12–18×24 in), postcards (A6, 3.5×5–6×11 in), envelopes (DL, C4–C6, #10)
+- [x] **Page menu** — a folding tree: Favourites (star any size; says how when empty), Custom, then Standard holding the built-in sections; open sections and favourites are remembered, it opens on the current page's section, and it works from the keyboard (arrows, Enter, `*` to star, type to jump)
+- [x] Built-in page sizes, in the page menu's Standard section: ISO A (A0–A7), ISO SRA (SRA0–SRA4), ISO B (B3–B6), US (Letter, Legal, Tabloid, Half Letter, Executive, ANSI C), photo & card (3×5–8×10 in), art paper (9×12–18×24 in), postcards (A6, 3.5×5–6×11 in), envelopes (DL, C4–C6, #10)
 - [x] Page template overlay on canvas — shows the selected paper boundary as a visual reference for print-size artwork; overlay is non-interactive and renders below imports
 - [x] **Visible page margin** — the band between the page edge and the margin is tinted, and the page and margin outlines are drawn more strongly, so it is clear where G-code will be clipped
-- [x] **In-app custom page sizes** — the toolbar's pencil opens a Custom Page Sizes dialog that lists the user's own sizes and creates, edits and deletes them (typed in mm or inches, with a prompt before unsaved changes are discarded); they are stored in `page-sizes.json` (custom sizes only) and listed first under "Custom"
+- [x] **In-app custom page sizes** — the toolbar's pencil opens a Custom Page Sizes dialog that lists the user's own sizes and creates, edits and deletes them (typed in mm or inches, with a prompt before unsaved changes are discarded); they are stored in `page-sizes.json` (custom sizes only) and listed under "Custom"
 - [x] **Paper and pen colours** — a page template has a paper colour (default white; presets for cream, kraft, grey, black) filled beneath imports on the canvas, and a pen colour (default black) used to preview SVG paths, single-colour bitmaps and an uncoloured G-code toolpath; selection shown by shading the pen colour; colour separation unmixes inks against the paper colour
 - [x] **Pen-width preview** — SVG and bitmap strokes drawn at the pen's real width (the import's stroke width), so zoomed-out previews show true plot density
 
