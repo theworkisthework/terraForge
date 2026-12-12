@@ -269,7 +269,7 @@
 
 ### Page Templates
 
-- [x] Built-in page sizes, grouped in the page menu: ISO A (A0–A7), ISO B (B3–B6), US (Letter, Legal, Tabloid, Half Letter, Executive, ANSI C), photo & card (3×5–8×10 in), art paper (9×12–18×24 in), postcards (A6, 3.5×5–6×11 in), envelopes (DL, C4–C6, #10)
+- [x] Built-in page sizes, grouped in the page menu: ISO A (A0–A7), ISO SRA (SRA0–SRA4), ISO B (B3–B6), US (Letter, Legal, Tabloid, Half Letter, Executive, ANSI C), photo & card (3×5–8×10 in), art paper (9×12–18×24 in), postcards (A6, 3.5×5–6×11 in), envelopes (DL, C4–C6, #10)
 - [x] Page template overlay on canvas — shows the selected paper boundary as a visual reference for print-size artwork; overlay is non-interactive and renders below imports
 - [x] **Visible page margin** — the band between the page edge and the margin is tinted, and the page and margin outlines are drawn more strongly, so it is clear where G-code will be clipped
 - [x] **In-app custom page sizes** — the toolbar's pencil opens a Custom Page Sizes dialog that lists the user's own sizes and creates, edits and deletes them (typed in mm or inches, with a prompt before unsaved changes are discarded); they are stored in `page-sizes.json` (custom sizes only) and listed first under "Custom"

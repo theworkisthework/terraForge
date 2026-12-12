@@ -1396,6 +1396,7 @@ A page template overlays a paper-size boundary on the canvas as a visual guide f
 | Group        | Sizes                                                |
 | ------------ | ---------------------------------------------------- |
 | ISO A        | A0, A1, A2, A3, A4, A5, A6, A7                       |
+| ISO SRA      | SRA0, SRA1, SRA2, SRA3, SRA4                         |
 | ISO B        | B3, B4, B5, B6                                       |
 | US           | Letter, Legal, Tabloid, Half Letter, Executive, ANSI C |
 | Photo & card | 3×5, 4×6, 5×7, 5×8, 8×10 in                          |

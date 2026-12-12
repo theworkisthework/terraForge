@@ -12,7 +12,7 @@ describe("formatPageDimensions", () => {
 describe("groupPageSizes", () => {
   it("keeps the order sizes come in, custom ones under Custom", () => {
     const groups = groupPageSizes(mergePageSizes([{ id: "c", name: "C", widthMM: 1, heightMM: 2 }]));
-    expect(groups.map((g) => g.group)).toEqual(["Custom", "ISO A", "ISO B", "US", "Photo & card", "Art paper", "Postcards", "Envelopes"]);
+    expect(groups.map((g) => g.group)).toEqual(["Custom", "ISO A", "ISO SRA", "ISO B", "US", "Photo & card", "Art paper", "Postcards", "Envelopes"]);
     expect(groups.flatMap((g) => g.sizes)).toHaveLength(BUILT_IN_PAGE_SIZES.length + 1);
   });
 });
