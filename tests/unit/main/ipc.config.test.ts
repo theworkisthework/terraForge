@@ -264,6 +264,36 @@ describe("registerConfigIpcHandlers", () => {
     ).rejects.toThrow("Not a valid JSON file.");
   });
 
+  function registerWithPageSizes(
+    loadCustomPageSizes = vi.fn().mockResolvedValue([]),
+    saveCustomPageSizes = vi.fn().mockResolvedValue(undefined),
+  ) {
+    registerConfigIpcHandlers({
+      getMainWindow: () => ({}) as any,
+      loadAppConfig: vi.fn(),
+      saveAppConfig: vi.fn(),
+      loadConfigs: vi.fn().mockResolvedValue([]),
+      updateConfigs: vi.fn().mockResolvedValue(undefined),
+      loadCustomPageSizes,
+      saveCustomPageSizes,
+    });
+    return { loadCustomPageSizes, saveCustomPageSizes };
+  }
+
+  it("loads the custom page sizes", async () => {
+    const sizes = [{ id: "card", name: "Card", widthMM: 100, heightMM: 150 }];
+    registerWithPageSizes(vi.fn().mockResolvedValue(sizes));
+
+    await expect(mocks.handlers.get("config:loadCustomPageSizes")?.({})).resolves.toEqual(sizes);
+  });
+
+  it("refuses custom page sizes that are not a list, rather than saving none", async () => {
+    const { saveCustomPageSizes } = registerWithPageSizes();
+
+    expect(() => mocks.handlers.get("config:saveCustomPageSizes")?.({}, { id: "card" })).toThrow(/must be a list/);
+    expect(saveCustomPageSizes).not.toHaveBeenCalled();
+  });
+
   it("saves only the usable custom page sizes it is sent", async () => {
     const saveCustomPageSizes = vi.fn().mockResolvedValue(undefined);
     registerConfigIpcHandlers({

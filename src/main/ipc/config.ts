@@ -162,7 +162,11 @@ export function registerConfigIpcHandlers({
 
   ipcMain.handle("config:loadCustomPageSizes", () => loadCustomPageSizes());
 
-  ipcMain.handle("config:saveCustomPageSizes", (_e, sizes: unknown) =>
-    saveCustomPageSizes(normalizeCustomPageSizes(sizes)),
-  );
+  ipcMain.handle("config:saveCustomPageSizes", (_e, sizes: unknown) => {
+    // Anything but a list is refused, rather than saved as no sizes at all.
+    if (!Array.isArray(sizes)) {
+      throw new Error("Custom page sizes must be a list.");
+    }
+    return saveCustomPageSizes(normalizeCustomPageSizes(sizes));
+  });
 }

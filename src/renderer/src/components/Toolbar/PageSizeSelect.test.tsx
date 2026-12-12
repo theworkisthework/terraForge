@@ -153,6 +153,88 @@ describe("PageSizeSelect", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  describe("more keys", () => {
+    const active = () => screen.getByRole("tree").getAttribute("aria-activedescendant");
+    const itemId = (name: string) => screen.getByRole("treeitem", { name }).id;
+
+    async function openFromKeyboard(initial: string | null = null) {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness initial={initial} onChange={onChange} />);
+      screen.getByRole("button", { name: /^Page:/ }).focus();
+      await user.keyboard("{ArrowDown}");
+      return { user, onChange };
+    }
+
+    it("moves with Up, Home and End, staying within the list", async () => {
+      const { user } = await openFromKeyboard();
+
+      await user.keyboard("{ArrowUp}");
+      expect(active()).toBe(itemId("No page"));
+      await user.keyboard("{End}");
+      expect(active()).toBe(heading("Standard").id);
+      await user.keyboard("{ArrowDown}");
+      expect(active()).toBe(heading("Standard").id);
+      await user.keyboard("{ArrowUp}");
+      expect(active()).toBe(itemId("Card"));
+      await user.keyboard("{Home}");
+      expect(active()).toBe(itemId("No page"));
+    });
+
+    it("does nothing with Right on a size, or Left on a top-level row", async () => {
+      const { user } = await openFromKeyboard("c1");
+      expect(active()).toBe(itemId("Card"));
+
+      await user.keyboard("{ArrowRight}");
+      expect(active()).toBe(itemId("Card"));
+
+      await user.keyboard("{Home}{ArrowLeft}");
+      expect(active()).toBe(itemId("No page"));
+      expect(screen.getByRole("tree")).toBeTruthy();
+    });
+
+    it("closes on Tab without changing the page", async () => {
+      const { user, onChange } = await openFromKeyboard();
+
+      await user.keyboard("{Tab}");
+
+      expect(screen.queryByRole("tree")).toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("leaves Ctrl and Alt key combinations alone", async () => {
+      const { user } = await openFromKeyboard();
+
+      await user.keyboard("{Control>}s{/Control}{Alt>}s{/Alt}");
+
+      expect(active()).toBe(itemId("No page"));
+    });
+  });
+
+  it("opens with Up on the button, and closes when the button is clicked again", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const button = screen.getByRole("button", { name: "Page: No page" });
+
+    button.focus();
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("tree")).toBeTruthy();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+
+    await user.click(button);
+    expect(screen.queryByRole("tree")).toBeNull();
+  });
+
+  it("names a page it has no size for, and opens on No page for it", async () => {
+    render(<Harness initial="gone" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Page: Unknown page" }));
+
+    const tree = screen.getByRole("tree");
+    expect(tree.getAttribute("aria-activedescendant")).toBe(screen.getByRole("treeitem", { name: "No page" }).id);
+    expect(screen.queryAllByRole("treeitem", { selected: true })).toHaveLength(0);
+  });
+
   it("chooses No page", async () => {
     const onChange = vi.fn();
     render(<Harness initial="a4" onChange={onChange} />);

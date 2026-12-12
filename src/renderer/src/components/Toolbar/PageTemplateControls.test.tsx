@@ -46,6 +46,22 @@ describe("PageTemplateControls page list", () => {
     expect(setPageTemplate).toHaveBeenCalledWith({ sizeId: "a4", landscape: true, marginMM: 20 });
   });
 
+  it("takes the page away when No page is chosen", async () => {
+    const setPageTemplate = vi.fn();
+    render(
+      <PageTemplateControls
+        pageTemplate={{ sizeId: "a4", landscape: false, marginMM: 10 }}
+        pageSizes={mergePageSizes([])}
+        setPageTemplate={setPageTemplate}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Page: A4" }));
+    await userEvent.click(screen.getByRole("treeitem", { name: "No page" }));
+
+    expect(setPageTemplate).toHaveBeenCalledWith(null);
+  });
+
   it("opens the Custom Page Sizes dialog from the pencil", async () => {
     render(<PageTemplateControls pageTemplate={null} pageSizes={[]} setPageTemplate={() => {}} />);
 

@@ -160,6 +160,46 @@ describe("PageSizesDialog", () => {
     expect(within(form()).getByRole("textbox")).toHaveProperty("value", "Card edited");
   });
 
+  it("says so, and keeps the size, when deleting fails", async () => {
+    useCanvasStore.getState().setCustomPageSizes([card]);
+    save().mockRejectedValue(new Error("disk full"));
+    const { user } = open({ sizeId: "c1", landscape: false, marginMM: 10 });
+
+    await user.click(screen.getByRole("button", { name: "Delete Card" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete Page Size" })).getByRole("button", { name: "Delete" }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Could not delete "Card": disk full/);
+    expect(useCanvasStore.getState().customPageSizes).toEqual([card]);
+    expect(screen.getByRole("button", { name: /^Card,/ })).toBeTruthy();
+    expect(form().getAttribute("aria-label")).toBe("Edit Card");
+  });
+
+  it("closes on Escape, asking first when there are unsaved changes", async () => {
+    const { user, onClose } = open();
+
+    await user.type(within(form()).getByRole("textbox"), "Half done");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog", { name: "Discard Changes?" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Escape in the question keeps the dialog and its changes.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Discard Changes?" })).toBeNull();
+    expect(within(form()).getByRole("textbox")).toHaveProperty("value", "Half done");
+
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes on Escape straight away with nothing unsaved", async () => {
+    const { user, onClose } = open();
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the old sizes and says so when saving fails", async () => {
     save().mockRejectedValue(new Error("disk full"));
     const { user } = open();

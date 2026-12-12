@@ -147,6 +147,17 @@ describe("main config persistence", () => {
       ]);
     });
 
+    it("are none when page-sizes.json is not a list, which is set aside and reported", async () => {
+      await writeFile(pageSizesPath(), JSON.stringify({ id: "card", name: "Card" }), "utf-8");
+      const reports: CorruptFileReport[] = [];
+
+      const persistence = createPersistence(tempDir, { onCorruptFile: (r) => reports.push(r) });
+
+      expect(await persistence.loadCustomPageSizes()).toEqual([]);
+      expect(reports).toHaveLength(1);
+      expect(reports[0].backupPath).toBeTruthy();
+    });
+
     it("are none when page-sizes.json is malformed, which is set aside and reported", async () => {
       await writeFile(pageSizesPath(), "{not-valid-json", "utf-8");
       const reports: CorruptFileReport[] = [];
