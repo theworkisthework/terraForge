@@ -5,6 +5,7 @@ import { useMachineStore } from "@renderer/store/machineStore";
 import { useTaskStore } from "@renderer/store/taskStore";
 import { useCanvasStore } from "@renderer/store/canvasStore";
 import { JobControls } from "@renderer/components/JobControls";
+import { createMachineConfig } from "../helpers/factories";
 
 beforeEach(() => {
   useMachineStore.setState({
@@ -548,4 +549,79 @@ describe("JobControls", () => {
       "sd",
     );
   });
+
+  // ── Bed mesh no longer lined up with X0 Y0 ──────────────────────────────
+
+  describe("with a bed mesh calibrated from home", () => {
+    const meshConfig = createMachineConfig({
+      penUpCommand: "G0Z5",
+      penDownCommand: "G0Z0",
+      bedMeshEnabled: true,
+      bedMesh: {
+        version: 1,
+        name: "Desk",
+        xPoints: 2,
+        yPoints: 2,
+        widthMM: 100,
+        heightMM: 100,
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 100, y: 0, z: 0 },
+          { x: 0, y: 100, z: 0 },
+          { x: 100, y: 100, z: 0 },
+        ],
+        createdAt: "",
+        workOffsetMM: { x: -300, y: -200 },
+      },
+    });
+    const withWorkOffset = (x: number, y: number) =>
+      useMachineStore.setState({
+        configs: [meshConfig],
+        activeConfigId: meshConfig.id,
+        connected: true,
+        selectedJobFile: { path: "/test.gcode", source: "sd", name: "test.gcode" },
+        status: {
+          state: "Idle",
+          raw: "<Idle>",
+          mpos: { x, y, z: 0 },
+          wpos: { x: 0, y: 0, z: 0 },
+          wco: { x, y, z: 0 },
+        },
+      });
+
+    it("asks before starting when X0 Y0 has moved, and doesn't start if cancelled", async () => {
+      withWorkOffset(-200, -150);
+      render(<JobControls />);
+      await userEvent.click(screen.getByText("Start job"));
+
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent('X0 Y0 has moved +100.0 mm in X and +50.0 mm in Y since the bed mesh "Desk"');
+      await userEvent.click(within(dialog).getByText("Cancel"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(window.terraForge.fluidnc.runFile).not.toHaveBeenCalled();
+    });
+
+    it("starts once confirmed", async () => {
+      withWorkOffset(-200, -150);
+      render(<JobControls />);
+      await userEvent.click(screen.getByText("Start job"));
+      await userEvent.click(screen.getByText("Start anyway"));
+      await waitFor(
+        () => expect(window.terraForge.fluidnc.runFile).toHaveBeenCalledWith("/test.gcode", "sd"),
+        { timeout: 2000 },
+      );
+    });
+
+    it("starts without asking while X0 Y0 is where the mesh was calibrated", async () => {
+      withWorkOffset(-300, -200);
+      render(<JobControls />);
+      await userEvent.click(screen.getByText("Start job"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await waitFor(
+        () => expect(window.terraForge.fluidnc.runFile).toHaveBeenCalledWith("/test.gcode", "sd"),
+        { timeout: 2000 },
+      );
+    });
+  });
 });
+

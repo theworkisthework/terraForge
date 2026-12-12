@@ -1,5 +1,6 @@
 import { useAlignmentControlsModel } from "../hooks/useAlignmentControlsModel";
 import { AlignmentButtonsRow } from "./AlignmentButtonsRow";
+import { useMachineStore } from "../../../store/machineStore";
 
 interface AlignmentControlsProps {
   objW: number;
@@ -36,6 +37,7 @@ export function AlignmentControls({
   onAlignX,
   onAlignY,
 }: AlignmentControlsProps) {
+  const pageOffset = useMachineStore((s) => s.activeConfig()?.pageOffset);
   const {
     leftTitle,
     centerHTitle,
@@ -52,6 +54,8 @@ export function AlignmentControls({
     onAlignCenterY,
     onAlignBottom,
   } = useAlignmentControlsModel({
+    // The active machine's, like the bed the page sits on.
+    pageOffset,
     objW,
     objH,
     bedW,

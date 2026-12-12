@@ -597,6 +597,11 @@ export function useBedMeshCalibration(controller: MachineConfigDialogController)
         heightMM: form.bedHeight,
         points: updated,
         createdAt: new Date().toISOString(),
+        // Where X0 Y0 is, in machine coordinates, so a moved X0 Y0 can be
+        // caught before a job runs. Only a homed origin is repeatable.
+        ...(originMethod === "home" && wcoRef.current
+          ? { workOffsetMM: { x: wcoRef.current.x, y: wcoRef.current.y } }
+          : {}),
       });
       setIndex(updated.length);
     });

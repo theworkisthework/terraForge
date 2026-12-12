@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bedMeshOriginShift,
   createBedMeshPoints,
   interpolateBedMesh,
   isValidBedMesh,
@@ -79,3 +80,28 @@ describe("interpolateBedMesh", () => {
     })).toBe(false);
   });
 });
+
+describe("bedMeshOriginShift", () => {
+  const calibrated: BedMesh = { ...mesh, workOffsetMM: { x: -300, y: -200 } };
+
+  it("is null while X0 Y0 is where the mesh was calibrated, give or take 1 mm", () => {
+    expect(bedMeshOriginShift(calibrated, { x: -300, y: -200 })).toBeNull();
+    expect(bedMeshOriginShift(calibrated, { x: -299.5, y: -200.8 })).toBeNull();
+  });
+
+  it("gives how far X0 Y0 has moved", () => {
+    expect(bedMeshOriginShift(calibrated, { x: -200, y: -150 })).toEqual({ dx: 100, dy: 50 });
+  });
+
+  it("is null when it can't be told", () => {
+    expect(bedMeshOriginShift(mesh, { x: 50, y: 50 })).toBeNull();
+    expect(bedMeshOriginShift(calibrated, undefined)).toBeNull();
+    expect(bedMeshOriginShift(null, { x: 0, y: 0 })).toBeNull();
+  });
+
+  it("rejects a mesh with an unusable work offset", () => {
+    expect(isValidBedMesh(calibrated)).toBe(true);
+    expect(isValidBedMesh({ ...mesh, workOffsetMM: { x: Number.NaN, y: 0 } })).toBe(false);
+  });
+});
+

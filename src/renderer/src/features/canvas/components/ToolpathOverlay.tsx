@@ -20,6 +20,7 @@ import { pageRectPx } from "./PageTemplateOverlay";
 import type { BedFrame } from "../../../utils/pagePlacement";
 import type { GcodeToolpath } from "../../../utils/gcodeParser";
 import type { Theme } from "../../../store/themeStore";
+import { useMachineStore } from "../../../store/machineStore";
 import { bitmapPreviewRasterizer } from "../bitmapPreview/previewRasterizer";
 import {
   drawImportsLayer,
@@ -140,6 +141,12 @@ export function ToolpathOverlay({
   pageSizes = [],
 }: ToolpathOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // The active machine's, like the bed. By value: the config object is
+  // replaced on every save.
+  const pageOffset = useMachineStore((s) => s.activeConfig()?.pageOffset);
+  const pageOffsetX = pageOffset?.x ?? 0;
+  const pageOffsetY = pageOffset?.y ?? 0;
+  const pageOffsetXY = { x: pageOffsetX, y: pageOffsetY };
 
   // Cache of combined Path2D geometry per import, keyed by import ID.
   // Invalidated when imp.paths reference changes (immer creates a new array on
@@ -220,7 +227,7 @@ export function ToolpathOverlay({
         respectSvgColorsOnCanvas,
         cache: importPath2DCacheRef.current,
         bitmapPreviews,
-        page: pagePaper(pageTemplate, pageSizes, { isCenter, isRight, isBottom, bedW, bedH }),
+        page: pagePaper(pageTemplate, pageSizes, { isCenter, isRight, isBottom, bedW, bedH, pageOffset: pageOffsetXY }),
       });
 
       if (!gcodeToolpath) return;
@@ -286,6 +293,8 @@ export function ToolpathOverlay({
     bitmapPreviewVersion,
     pageTemplate,
     pageSizes,
+    pageOffsetX,
+    pageOffsetY,
   ]);
 
   return (

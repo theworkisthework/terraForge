@@ -25,6 +25,10 @@ export function isValidBedMesh(mesh: BedMesh | null | undefined): mesh is BedMes
     mesh.yPoints <= MAX_BED_MESH_GRID_POINTS &&
     (mesh.xMinMM === undefined || Number.isFinite(mesh.xMinMM)) &&
     (mesh.yMinMM === undefined || Number.isFinite(mesh.yMinMM)) &&
+    (mesh.workOffsetMM === undefined ||
+      (!!mesh.workOffsetMM &&
+        Number.isFinite(mesh.workOffsetMM.x) &&
+        Number.isFinite(mesh.workOffsetMM.y))) &&
     Number.isFinite(mesh.widthMM) &&
     Number.isFinite(mesh.heightMM) &&
     mesh.widthMM > 0 &&
@@ -88,4 +92,27 @@ export function createBedMeshPoints(
       z: 0,
     })),
   ).flat();
+}
+
+/** How far X0 Y0 may move from where the mesh was calibrated before it counts. */
+export const BED_MESH_ORIGIN_TOLERANCE_MM = 1;
+
+/**
+ * How far work X0 Y0 has moved, in machine X and Y, from where it was when
+ * `mesh` was calibrated, or null when that can't be told or it hasn't moved
+ * more than BED_MESH_ORIGIN_TOLERANCE_MM. The mesh is looked up at job
+ * coordinates, so once X0 Y0 moves it no longer matches the bed beneath
+ * the pen.
+ */
+export function bedMeshOriginShift(
+  mesh: BedMesh | null | undefined,
+  wco: { x: number; y: number } | null | undefined,
+): { dx: number; dy: number } | null {
+  const calibrated = mesh?.workOffsetMM;
+  if (!calibrated || !wco || !Number.isFinite(wco.x) || !Number.isFinite(wco.y)) return null;
+  const dx = wco.x - calibrated.x;
+  const dy = wco.y - calibrated.y;
+  return Math.abs(dx) > BED_MESH_ORIGIN_TOLERANCE_MM || Math.abs(dy) > BED_MESH_ORIGIN_TOLERANCE_MM
+    ? { dx, dy }
+    : null;
 }

@@ -3,6 +3,7 @@ import { Clock, Pause, Play, X } from "lucide-react";
 import { useScheduleStore } from "../../store/scheduleStore";
 import { formatStartTime } from "../../features/scheduling/scheduleTime";
 import { useJobStartHandler } from "./useJobStartHandler";
+import { useBedMeshOriginGuard } from "../../features/machine/hooks/useBedMeshOriginGuard";
 import { sendJobControl } from "../../features/machine/utils/jobControl";
 import { useMachineStore } from "../../store/machineStore";
 import { useCanvasStore } from "../../store/canvasStore";
@@ -99,6 +100,7 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
     useShallow(selectJobControlsCanvasState),
   );
   const { startJob } = useJobStartHandler();
+  const meshGuard = useBedMeshOriginGuard();
   const scheduledJob = useScheduleStore((s) => s.scheduledJob);
 
   const effectiveJobFile =
@@ -139,7 +141,7 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
       return;
     }
     if (effectiveJobFile && jobFileValid && !scheduledJob) {
-      await startJob(effectiveJobFile);
+      meshGuard.guard(() => void startJob(effectiveJobFile));
     }
   };
 
@@ -159,6 +161,8 @@ export function CollapsedJobControls({ onAbort }: { onAbort: () => void }) {
           progress={jobProgress}
         />
       )}
+
+      {meshGuard.dialog}
 
       {scheduledJob && (
         <span

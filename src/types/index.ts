@@ -59,6 +59,15 @@ export interface MachineConfig {
   /** Default drawing feedrate emitted in generated G-code (F word). mm/min. */
   drawSpeed: number;
   connection: MachineConnection;
+  /**
+   * Where the page sits on the bed, in mm along the machine's X and Y axes:
+   * how far its corner nearest X0 Y0 is from X0 Y0, or for a centre origin
+   * how far its centre is from X0 Y0. Lets X0 Y0 stay at the homed
+   * position (where the bed mesh was calibrated) while the paper sits
+   * elsewhere. Absent means 0, 0: the page in the origin's corner, or
+   * centred on the bed.
+   */
+  pageOffset?: { x: number; y: number };
   bedMesh?: BedMesh;
   bedMeshEnabled?: boolean;
   /**
@@ -94,6 +103,13 @@ export interface BedMesh {
   heightMM: number;
   points: BedMeshPoint[];
   createdAt: string;
+  /**
+   * The machine position (WCO) of work X0 Y0 when the mesh was calibrated
+   * from the homed position. The mesh is only right while X0 Y0 stays
+   * there; absent for meshes calibrated from a jogged origin, whose machine
+   * position isn't repeatable.
+   */
+  workOffsetMM?: { x: number; y: number };
 }
 
 export interface VinylCuttingSettings {
@@ -916,6 +932,11 @@ export interface MachineStatus {
     | "Unknown";
   mpos: { x: number; y: number; z: number };
   wpos: { x: number; y: number; z: number };
+  /**
+   * The work offset: the machine position of work X0 Y0 Z0. Absent until
+   * the firmware has reported one (as WCO, or WPos alongside MPos).
+   */
+  wco?: { x: number; y: number; z: number };
   feedRate?: number;
   spindleSpeed?: number;
   /** Current G-code line number being executed (from Ln:) */

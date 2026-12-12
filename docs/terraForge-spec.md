@@ -155,7 +155,8 @@ Any link the window tries to open only reaches the operating system for https: a
    penDownCommand: string
    feedrate: number // mm/min
    puckHeightMM?: number // servo/stepper only; kept only when positive; enables Zero Z on a puck
-   bedMesh?: BedMesh // calibrated bed mesh for this machine
+   pageOffset?: { x: number; y: number } // mm along the machine axes from X0 Y0 to the page's near corner (centre for a centre origin); kept only when non-zero
+   bedMesh?: BedMesh // calibrated bed mesh for this machine; workOffsetMM records the WCO of X0 Y0 when calibrated from home
    bedMeshEnabled?: boolean // apply bedMesh to generated G-code
    connection: {
    type: "wifi" | "usb"
@@ -566,7 +567,7 @@ Pen position crosshair -- WCO-corrected, constant screen size; green when the pe
 
 Live plot-progress overlay -- completed cut segments in red, rapids in orange
 
-Page template overlay (non-interactive; renders below imports); placed where the G-code page clip puts it for every origin (centred on the bed for a centre origin); the margin band is tinted
+Page template overlay (non-interactive; renders below imports); placed where the G-code page clip puts it for every origin (centred on the bed for a centre origin), moved by the machine's page offset; the margin band is tinted
 
 New imports are placed in the origin's corner, or centred on the bed for a centre origin
 

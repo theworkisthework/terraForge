@@ -18,6 +18,7 @@ import {
 } from "../hooks/useFsPaneController";
 import { LISTING_PAUSED_DURING_JOB } from "../../../../../types";
 import type { RemoteFile } from "../../../../../types";
+import { useBedMeshOriginGuard } from "../../../features/machine/hooks/useBedMeshOriginGuard";
 
 /** Each pane's colours, written out in full so Tailwind finds them. */
 const ACCENTS = {
@@ -304,11 +305,13 @@ export function FsPane({
     upsertTask,
   });
 
+  const meshGuard = useBedMeshOriginGuard();
   const atRoot = path === "/";
   const { bgAccent, borderAccent, labelColor, btnColor, uploadBg } = ACCENTS[accentColor];
 
   return (
     <div className={`flex flex-col h-full border-b ${borderAccent}`}>
+      {meshGuard.dialog}
       <PaneDialogs
         pendingRunFile={pendingRunFile}
         pendingPreviewFile={pendingPreviewFile}
@@ -380,7 +383,7 @@ export function FsPane({
                 serialMode={serialMode}
                 onRowClick={handleFileClick}
                 onPreview={handlePreview}
-                onRun={handleRun}
+                onRun={(file) => meshGuard.guard(() => handleRun(file))}
                 onDownload={(target) => void handleDownload(target)}
                 onDelete={setDeleteTarget}
                 canDeleteFolder={canDeleteFolders}

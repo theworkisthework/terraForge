@@ -276,3 +276,18 @@ describe("normalizeMachineConfig puck height", () => {
     }
   });
 });
+
+describe("normalizeMachineConfig page offset", () => {
+  it("keeps a page offset that moves the page", () => {
+    const cfg = normalizeMachineConfig(createMachineConfig({ pageOffset: { x: 120, y: -4.5 } }));
+    expect(cfg.pageOffset).toEqual({ x: 120, y: -4.5 });
+  });
+
+  it("leaves out a missing, zero or unusable page offset", () => {
+    for (const pageOffset of [undefined, { x: 0, y: 0 }, { x: Number.NaN, y: 3 }, { x: 1 } as never]) {
+      const cfg = normalizeMachineConfig(createMachineConfig({ pageOffset }));
+      expect("pageOffset" in cfg).toBe(false);
+    }
+  });
+});
+

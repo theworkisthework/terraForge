@@ -663,6 +663,46 @@ describe("useBedMeshCalibration", () => {
       expect(result.current.originReady).toBe(false);
     });
 
+    /** Probes a 2 × 2 mesh with the origin set by `method`, from the homed position. */
+    async function probeMesh(method: "home" | "jog") {
+      const controller = controllerWithWco("-300.000,-200.000,0.000");
+      const sendCommand = window.terraForge.fluidnc.sendCommand as ReturnType<typeof vi.fn>;
+      sendCommand.mockImplementation(async () => {
+        act(() => publishHomingCycle());
+      });
+      const { result } = renderHook(() => useBedMeshCalibration(controller));
+      act(() => result.current.setOriginMethod(method));
+      if (method === "home") {
+        await act(async () => {
+          await result.current.home();
+        });
+      }
+      // From here on, commands just finish.
+      sendCommand.mockImplementation(async () => {
+        setTimeout(() => act(() => publishIdleStatus()), 0);
+      });
+      await act(async () => {
+        result.current.setXPoints(2);
+        result.current.setYPoints(2);
+      });
+      await runWithIdleStatus(() => result.current.startProbing());
+      for (let point = 0; point < 4; point++) {
+        await runWithIdleStatus(() => result.current.recordPoint());
+      }
+      return result.current.result;
+    }
+
+    // So a job can be stopped from starting once X0 Y0 has moved away.
+    it("records where X0 Y0 was, in machine coordinates, with a homed origin", async () => {
+      expect((await probeMesh("home"))?.workOffsetMM).toEqual({ x: -300, y: -200 });
+    });
+
+    it("records no X0 Y0 for a jogged origin, whose machine position isn't repeatable", async () => {
+      const mesh = await probeMesh("jog");
+      expect(mesh?.points).toHaveLength(4);
+      expect(mesh && "workOffsetMM" in mesh).toBe(false);
+    });
+
     it("can set X0 Y0 at the homed position", async () => {
       const result = await homeWith(controllerWithWco("120.000,-35.000,0.000"));
       await act(async () => {
