@@ -16,7 +16,7 @@ export const selectToolbarCanvasState = (state: CanvasState) => ({
   pageTemplate: state.pageTemplate,
   setPageTemplate: state.setPageTemplate,
   pageSizes: state.pageSizes,
-  setPageSizes: state.setPageSizes,
+  setCustomPageSizes: state.setCustomPageSizes,
 });
 
 export const selectGcodeOptionsDialogCanvasState = (state: CanvasState) => ({

@@ -1,6 +1,11 @@
-import { dialog, ipcMain, shell, type BrowserWindow } from "electron";
+import { dialog, ipcMain, type BrowserWindow } from "electron";
 import { readFile, writeFile } from "fs/promises";
-import type { AppConfig, MachineConfig, PageSize } from "../../types";
+import {
+  normalizeCustomPageSizes,
+  type AppConfig,
+  type MachineConfig,
+  type PageSize,
+} from "../../types";
 import type { MainPersistence } from "../config/persistence";
 import { normalizeMachineConfig } from "../config/persistence";
 
@@ -8,24 +13,22 @@ interface ConfigIpcOptions {
   getMainWindow: () => BrowserWindow | null;
   loadConfigs: () => Promise<MachineConfig[]>;
   updateConfigs: MainPersistence["updateConfigs"];
-  loadPageSizes: () => Promise<PageSize[]>;
+  loadCustomPageSizes: () => Promise<PageSize[]>;
+  saveCustomPageSizes: (sizes: PageSize[]) => Promise<void>;
   loadAppConfig: () => Promise<AppConfig>;
   saveAppConfig: (config: AppConfig) => Promise<void>;
   onAppConfigSaved?: (config: AppConfig) => void;
-  pageSizesPath: string;
-  builtInPageSizes: PageSize[];
 }
 
 export function registerConfigIpcHandlers({
   getMainWindow,
   loadConfigs,
   updateConfigs,
-  loadPageSizes,
+  loadCustomPageSizes,
+  saveCustomPageSizes,
   loadAppConfig,
   saveAppConfig,
   onAppConfigSaved,
-  pageSizesPath,
-  builtInPageSizes,
 }: ConfigIpcOptions): void {
   ipcMain.handle("config:getMachineConfigs", () => loadConfigs());
 
@@ -157,22 +160,9 @@ export function registerConfigIpcHandlers({
     return { added, skipped };
   });
 
-  ipcMain.handle("config:loadPageSizes", () => loadPageSizes());
+  ipcMain.handle("config:loadCustomPageSizes", () => loadCustomPageSizes());
 
-  ipcMain.handle("config:openPageSizesFile", async () => {
-    const mainWindow = getMainWindow();
-    if (!mainWindow) return;
-
-    try {
-      await readFile(pageSizesPath, "utf-8");
-    } catch {
-      await writeFile(
-        pageSizesPath,
-        JSON.stringify(builtInPageSizes, null, 2),
-        "utf-8",
-      );
-    }
-
-    shell.openPath(pageSizesPath);
-  });
+  ipcMain.handle("config:saveCustomPageSizes", (_e, sizes: unknown) =>
+    saveCustomPageSizes(normalizeCustomPageSizes(sizes)),
+  );
 }

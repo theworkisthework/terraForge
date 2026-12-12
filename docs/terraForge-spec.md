@@ -669,7 +669,7 @@ Open layout (Ctrl+O) -- restores a saved layout
 Close layout -- confirmation prompt before discarding unsaved changes
 
 Page Templates
-Built-in page sizes: A2, A3, A4, A5, A6, Letter, Legal, Tabloid; user-customisable via page-sizes.json in app userData
+Built-in page sizes (ISO A and B, US, photo & card, art paper, postcards, envelopes) are defined in code; custom sizes are created and edited in the Page Sizes dialog (toolbar pencil) and stored in page-sizes.json in app userData
 
 Landscape toggle; configurable margin (mm); non-interactive overlay on canvas
 

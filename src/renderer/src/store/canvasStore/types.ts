@@ -149,8 +149,13 @@ export interface ToolpathSlice {
 export interface PageTemplateSlice {
   pageTemplate: PageTemplate | null;
   setPageTemplate: (t: PageTemplate | null) => void;
+  /** Every page size on offer: the custom sizes, then the built-ins. */
   pageSizes: PageSize[];
-  setPageSizes: (sizes: PageSize[]) => void;
+  /** The user's own page sizes, as saved in page-sizes.json. */
+  customPageSizes: PageSize[];
+  /** Replace the custom sizes (and so the sizes on offer). Not an undo step:
+   * the sizes are settings, not part of the drawing. */
+  setCustomPageSizes: (sizes: PageSize[]) => void;
 }
 
 export interface LayerGroupSlice {

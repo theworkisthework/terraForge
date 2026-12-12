@@ -1,9 +1,11 @@
-import { Grid3x3, PenLine } from "lucide-react";
+import { Grid3x3 } from "lucide-react";
 import type { PageSize, PageTemplate } from "../../../../types";
 import { Button, LengthInput } from "../ui";
 import { DEFAULT_PAPER_COLOR, DEFAULT_PEN_COLOR, PAPER_PRESETS } from "../../utils/paper";
 import { useAppConfigStore } from "../../store/appConfigStore";
 import { unitLabel } from "../../utils/units";
+import { groupPageSizes } from "../../utils/pageSizes";
+import { PageSizeEditButton } from "./PageSizeEditButton";
 
 const swatchClassName =
   "w-6 h-6 p-0 border border-border-ui rounded cursor-pointer bg-transparent [&::-webkit-color-swatch-wrapper]:p-0.5 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-none";
@@ -44,10 +46,14 @@ export function PageTemplateControls({
         }}
       >
         <option value="none">No page</option>
-        {pageSizes.map((ps) => (
-          <option key={ps.id} value={ps.id}>
-            {ps.name}
-          </option>
+        {groupPageSizes(pageSizes).map(({ group, sizes }) => (
+          <optgroup key={group} label={group}>
+            {sizes.map((ps) => (
+              <option key={ps.id} value={ps.id}>
+                {ps.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
 
@@ -150,6 +156,9 @@ export function PageTemplateControls({
         </div>
       )}
 
+      {/* Create and edit custom page sizes */}
+      <PageSizeEditButton pageTemplate={pageTemplate} setPageTemplate={setPageTemplate} />
+
       {/* Grid visibility — hiding it makes the page and margin easier to judge */}
       <Button
         variant="secondary"
@@ -160,16 +169,6 @@ export function PageTemplateControls({
         title={showGrid ? "Hide the canvas grid" : "Show the canvas grid"}
       >
         <Grid3x3 size={14} aria-hidden="true" className={showGrid ? undefined : "opacity-40"} />
-      </Button>
-
-      {/* Edit custom page sizes file */}
-      <Button
-        variant="secondary"
-        size="icon-sm"
-        onClick={() => window.terraForge.config.openPageSizesFile()}
-        title="Edit custom page sizes (opens page-sizes.json in your default editor)"
-      >
-        <PenLine size={12} />
       </Button>
     </div>
   );

@@ -1,15 +1,20 @@
 import { randomUUID } from "crypto";
-import { existsSync } from "fs";
 import {
   copyFile,
   open,
   readFile,
   rename,
   unlink,
-  writeFile,
 } from "fs/promises";
 import { join } from "path";
-import type { AppConfig, InkServiceStation, MachineConfig, PageSize, PenType } from "../../types";
+import {
+  normalizeCustomPageSizes,
+  type AppConfig,
+  type InkServiceStation,
+  type MachineConfig,
+  type PageSize,
+  type PenType,
+} from "../../types";
 
 function normalizePenType(penType: unknown): PenType {
   switch (penType) {
@@ -52,7 +57,8 @@ export interface MainPersistence {
   updateConfigs: (
     change: (configs: MachineConfig[]) => MachineConfig[] | null,
   ) => Promise<void>;
-  loadPageSizes: () => Promise<PageSize[]>;
+  loadCustomPageSizes: () => Promise<PageSize[]>;
+  saveCustomPageSizes: (sizes: PageSize[]) => Promise<void>;
   loadAppConfig: () => Promise<AppConfig>;
   saveAppConfig: (config: AppConfig) => Promise<void>;
 }
@@ -80,16 +86,6 @@ export const DEFAULT_MACHINE_CONFIGS: MachineConfig[] = [
   },
 ];
 
-export const BUILT_IN_PAGE_SIZES: PageSize[] = [
-  { id: "a2", name: "A2", widthMM: 420, heightMM: 594 },
-  { id: "a3", name: "A3", widthMM: 297, heightMM: 420 },
-  { id: "a4", name: "A4", widthMM: 210, heightMM: 297 },
-  { id: "a5", name: "A5", widthMM: 148, heightMM: 210 },
-  { id: "a6", name: "A6", widthMM: 105, heightMM: 148 },
-  { id: "letter", name: "Letter", widthMM: 215.9, heightMM: 279.4 },
-  { id: "legal", name: "Legal", widthMM: 215.9, heightMM: 355.6 },
-  { id: "tabloid", name: "Tabloid", widthMM: 279.4, heightMM: 431.8 },
-];
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
   debugLoggingEnabled: false,
@@ -248,10 +244,6 @@ async function setAsideCorruptFile(path: string): Promise<string | null> {
 /** Thrown by a parser to mark a file's contents as unusable. */
 class CorruptFileError extends Error {}
 
-function clonePageSizes(pageSizes: PageSize[]): PageSize[] {
-  return pageSizes.map((pageSize) => ({ ...pageSize }));
-}
-
 export function createPersistence(
   userDataPath: string,
   { onCorruptFile }: PersistenceOptions = {},
@@ -321,27 +313,28 @@ export function createPersistence(
       if (next) await writeConfigs(next);
     });
 
-  async function loadPageSizes(): Promise<PageSize[]> {
-    // Users can customise page sizes by editing page-sizes.json in userData.
-    if (!existsSync(pageSizesPath)) {
-      await writeFile(
+  // page-sizes.json holds the user's own sizes only; the built-ins live in
+  // code, so new ones reach everyone. A file written before then holds copies
+  // of the old built-ins too, which reading drops.
+  const loadCustomPageSizes = () =>
+    enqueue(() =>
+      readSettings(
         pageSizesPath,
-        JSON.stringify(BUILT_IN_PAGE_SIZES, null, 2),
-        "utf-8",
-      );
-      return clonePageSizes(BUILT_IN_PAGE_SIZES);
-    }
+        (json) => {
+          if (!Array.isArray(json)) throw new CorruptFileError();
+          return normalizeCustomPageSizes(json);
+        },
+        (): PageSize[] => [],
+      ),
+    );
 
-    try {
-      const raw = await readFile(pageSizesPath, "utf-8");
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0)
-        return parsed as PageSize[];
-      return clonePageSizes(BUILT_IN_PAGE_SIZES);
-    } catch {
-      return clonePageSizes(BUILT_IN_PAGE_SIZES);
-    }
-  }
+  const saveCustomPageSizes = (sizes: PageSize[]) =>
+    enqueue(() =>
+      writeFileAtomic(
+        pageSizesPath,
+        JSON.stringify(normalizeCustomPageSizes(sizes), null, 2),
+      ),
+    );
 
   const loadAppConfig = () =>
     enqueue(() =>
@@ -378,7 +371,8 @@ export function createPersistence(
     loadConfigs,
     saveConfigs,
     updateConfigs,
-    loadPageSizes,
+    loadCustomPageSizes,
+    saveCustomPageSizes,
     loadAppConfig,
     saveAppConfig,
   };

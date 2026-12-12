@@ -762,6 +762,8 @@ export interface PageSize {
   widthMM: number;
   /** Height in portrait orientation (mm) */
   heightMM: number;
+  /** The heading a built-in size is listed under. Custom sizes have none. */
+  group?: string;
 }
 
 /** The active page template overlay shown on the canvas. */
@@ -784,17 +786,121 @@ export interface PageTemplate {
   penColor?: string;
 }
 
-/** Built-in page sizes used as defaults when no custom page-sizes.json exists. */
+/** Inches to mm, for the imperial sizes below. */
+const IN = 25.4;
+
+/**
+ * The page sizes terraForge always offers, by group. Custom sizes (Settings →
+ * Application → Page Sizes) are listed alongside them. Ids are stable: saved
+ * layouts refer to a page by id.
+ */
 export const BUILT_IN_PAGE_SIZES: PageSize[] = [
-  { id: "a2", name: "A2", widthMM: 420, heightMM: 594 },
-  { id: "a3", name: "A3", widthMM: 297, heightMM: 420 },
-  { id: "a4", name: "A4", widthMM: 210, heightMM: 297 },
-  { id: "a5", name: "A5", widthMM: 148, heightMM: 210 },
-  { id: "a6", name: "A6", widthMM: 105, heightMM: 148 },
-  { id: "letter", name: "Letter", widthMM: 215.9, heightMM: 279.4 },
-  { id: "legal", name: "Legal", widthMM: 215.9, heightMM: 355.6 },
-  { id: "tabloid", name: "Tabloid", widthMM: 279.4, heightMM: 431.8 },
+  { id: "a0", name: "A0", widthMM: 841, heightMM: 1189, group: "ISO A" },
+  { id: "a1", name: "A1", widthMM: 594, heightMM: 841, group: "ISO A" },
+  { id: "a2", name: "A2", widthMM: 420, heightMM: 594, group: "ISO A" },
+  { id: "a3", name: "A3", widthMM: 297, heightMM: 420, group: "ISO A" },
+  { id: "a4", name: "A4", widthMM: 210, heightMM: 297, group: "ISO A" },
+  { id: "a5", name: "A5", widthMM: 148, heightMM: 210, group: "ISO A" },
+  { id: "a6", name: "A6", widthMM: 105, heightMM: 148, group: "ISO A" },
+  { id: "a7", name: "A7", widthMM: 74, heightMM: 105, group: "ISO A" },
+  { id: "b3", name: "B3", widthMM: 353, heightMM: 500, group: "ISO B" },
+  { id: "b4", name: "B4", widthMM: 250, heightMM: 353, group: "ISO B" },
+  { id: "b5", name: "B5", widthMM: 176, heightMM: 250, group: "ISO B" },
+  { id: "b6", name: "B6", widthMM: 125, heightMM: 176, group: "ISO B" },
+  { id: "letter", name: "Letter", widthMM: 215.9, heightMM: 279.4, group: "US" },
+  { id: "legal", name: "Legal", widthMM: 215.9, heightMM: 355.6, group: "US" },
+  { id: "tabloid", name: "Tabloid", widthMM: 279.4, heightMM: 431.8, group: "US" },
+  { id: "half-letter", name: "Half Letter", widthMM: 5.5 * IN, heightMM: 8.5 * IN, group: "US" },
+  { id: "executive", name: "Executive", widthMM: 7.25 * IN, heightMM: 10.5 * IN, group: "US" },
+  { id: "ansi-c", name: "ANSI C", widthMM: 17 * IN, heightMM: 22 * IN, group: "US" },
+  { id: "in-3x5", name: "3×5 in", widthMM: 3 * IN, heightMM: 5 * IN, group: "Photo & card" },
+  { id: "in-4x6", name: "4×6 in", widthMM: 4 * IN, heightMM: 6 * IN, group: "Photo & card" },
+  { id: "in-5x7", name: "5×7 in", widthMM: 5 * IN, heightMM: 7 * IN, group: "Photo & card" },
+  { id: "in-5x8", name: "5×8 in", widthMM: 5 * IN, heightMM: 8 * IN, group: "Photo & card" },
+  { id: "in-8x10", name: "8×10 in", widthMM: 8 * IN, heightMM: 10 * IN, group: "Photo & card" },
+  { id: "in-9x12", name: "9×12 in", widthMM: 9 * IN, heightMM: 12 * IN, group: "Art paper" },
+  { id: "in-11x14", name: "11×14 in", widthMM: 11 * IN, heightMM: 14 * IN, group: "Art paper" },
+  { id: "in-12x12", name: "12×12 in", widthMM: 12 * IN, heightMM: 12 * IN, group: "Art paper" },
+  { id: "in-12x18", name: "12×18 in", widthMM: 12 * IN, heightMM: 18 * IN, group: "Art paper" },
+  { id: "in-18x24", name: "18×24 in", widthMM: 18 * IN, heightMM: 24 * IN, group: "Art paper" },
+  { id: "postcard-a6", name: "A6 (EU/UK)", widthMM: 105, heightMM: 148, group: "Postcards" },
+  { id: "postcard-3.5x5", name: "3.5×5 in", widthMM: 3.5 * IN, heightMM: 5 * IN, group: "Postcards" },
+  { id: "postcard-4x6", name: "4×6 in", widthMM: 4 * IN, heightMM: 6 * IN, group: "Postcards" },
+  { id: "postcard-4.25x6", name: "4.25×6 in", widthMM: 4.25 * IN, heightMM: 6 * IN, group: "Postcards" },
+  { id: "postcard-5x7", name: "5×7 in", widthMM: 5 * IN, heightMM: 7 * IN, group: "Postcards" },
+  { id: "postcard-6x9", name: "6×9 in", widthMM: 6 * IN, heightMM: 9 * IN, group: "Postcards" },
+  { id: "postcard-6x11", name: "6×11 in", widthMM: 6 * IN, heightMM: 11 * IN, group: "Postcards" },
+  { id: "env-dl", name: "DL", widthMM: 110, heightMM: 220, group: "Envelopes" },
+  { id: "env-c4", name: "C4", widthMM: 229, heightMM: 324, group: "Envelopes" },
+  { id: "env-c5", name: "C5", widthMM: 162, heightMM: 229, group: "Envelopes" },
+  { id: "env-c6", name: "C6", widthMM: 114, heightMM: 162, group: "Envelopes" },
+  { id: "env-10", name: "#10", widthMM: 4.125 * IN, heightMM: 9.5 * IN, group: "Envelopes" },
 ];
+
+/** The heading custom page sizes are listed under. */
+export const CUSTOM_PAGE_SIZE_GROUP = "Custom";
+
+/**
+ * Every page size on offer: the user's custom sizes, then the built-ins. A
+ * custom size with a built-in's id takes that built-in's place (so a page
+ * size file from before built-ins and custom sizes were kept apart, which
+ * held edited copies of the built-ins, keeps its edits).
+ */
+export function mergePageSizes(custom: PageSize[]): PageSize[] {
+  const customIds = new Set(custom.map((size) => size.id));
+  return [
+    ...custom.map((size) => ({ ...size, group: CUSTOM_PAGE_SIZE_GROUP })),
+    ...BUILT_IN_PAGE_SIZES.filter((size) => !customIds.has(size.id)),
+  ];
+}
+
+/** Largest page side accepted, in mm: well past any pen plotter's bed. */
+export const MAX_PAGE_SIDE_MM = 5000;
+
+/** A page side in mm to the micron, as typed: 6 × 25.4 is 152.4, not 152.39999999999998. */
+export function roundPageSide(mm: number): number {
+  return Math.round(mm * 1000) / 1000;
+}
+
+/** Whether two lengths in mm are the same page side (to a hundredth). */
+function sameSide(a: number, b: number): boolean {
+  return Math.abs(a - b) < 0.01;
+}
+
+/**
+ * Custom page sizes as read from page-sizes.json or sent to be saved: the
+ * usable entries, each id once, without the copies of built-in sizes the file
+ * used to be seeded with. Dimensions are stored portrait (width ≤ height).
+ */
+export function normalizeCustomPageSizes(value: unknown): PageSize[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const sizes: PageSize[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const { id, name, widthMM, heightMM } = entry as Record<string, unknown>;
+    if (typeof id !== "string" || id === "" || seen.has(id)) continue;
+    if (typeof name !== "string" || name.trim() === "") continue;
+    if (typeof widthMM !== "number" || typeof heightMM !== "number") continue;
+    if (!(widthMM > 0 && heightMM > 0 && widthMM <= MAX_PAGE_SIDE_MM && heightMM <= MAX_PAGE_SIDE_MM)) continue;
+    const builtIn = BUILT_IN_PAGE_SIZES.find((size) => size.id === id);
+    if (
+      builtIn &&
+      builtIn.name === name &&
+      sameSide(builtIn.widthMM, widthMM) &&
+      sameSide(builtIn.heightMM, heightMM)
+    )
+      continue;
+    seen.add(id);
+    sizes.push({
+      id,
+      name: name.trim(),
+      widthMM: roundPageSide(Math.min(widthMM, heightMM)),
+      heightMM: roundPageSide(Math.max(widthMM, heightMM)),
+    });
+  }
+  return sizes;
+}
 
 // ─── Canvas Layout ──────────────────────────────────────────────────────────────
 
@@ -1108,10 +1214,10 @@ export interface ConfigApi {
   exportConfigs: () => Promise<string | null>;
   /** Import configs from a .json file chosen by the user. Returns counts of added and skipped configs. */
   importConfigs: () => Promise<{ added: number; skipped: number }>;
-  /** Load page size definitions — returns custom sizes from userData or the built-in defaults. */
-  loadPageSizes: () => Promise<PageSize[]>;
-  /** Ensure page-sizes.json exists in userData (writing defaults if needed), then open it in the OS editor. */
-  openPageSizesFile: () => Promise<void>;
+  /** The user's custom page sizes (page-sizes.json); the built-ins are not included. */
+  loadCustomPageSizes: () => Promise<PageSize[]>;
+  /** Replace the user's custom page sizes. */
+  saveCustomPageSizes: (sizes: PageSize[]) => Promise<void>;
 }
 
 /** Why one plugin folder was rejected during discovery. */

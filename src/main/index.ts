@@ -9,7 +9,7 @@ import {
   buildApplicationMenu,
   registerMenuStateHandlers,
 } from "./menu/applicationMenu";
-import { createPersistence, BUILT_IN_PAGE_SIZES } from "./config";
+import { createPersistence } from "./config";
 import { registerPushEventForwarders } from "./events";
 import {
   registerAppIpcHandlers,
@@ -125,14 +125,13 @@ registerConfigIpcHandlers({
   getMainWindow,
   loadConfigs: persistence.loadConfigs,
   updateConfigs: persistence.updateConfigs,
-  loadPageSizes: persistence.loadPageSizes,
+  loadCustomPageSizes: persistence.loadCustomPageSizes,
+  saveCustomPageSizes: persistence.saveCustomPageSizes,
   loadAppConfig: persistence.loadAppConfig,
   saveAppConfig: persistence.saveAppConfig,
   onAppConfigSaved: (config) => {
     fluidnc.setDebugLoggingEnabled(config.debugLoggingEnabled);
   },
-  pageSizesPath: persistence.pageSizesPath,
-  builtInPageSizes: BUILT_IN_PAGE_SIZES,
 });
 
 void persistence

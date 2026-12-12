@@ -1391,18 +1391,17 @@ A layout file is checked when it is opened. A file that is not a terraForge layo
 
 A page template overlays a paper-size boundary on the canvas as a visual guide for print-size artwork. The overlay is non-interactive and renders below your imports. It sits in the origin's corner of the bed, or centred for a centre origin, unless the machine profile sets a [Page Position](#page-position).
 
-**Built-in page sizes:**
+**Built-in page sizes** (listed under headings in the toolbar's page menu):
 
-| Size    | Dimensions (portrait) |
-| ------- | --------------------- |
-| A2      | 420 × 594 mm          |
-| A3      | 297 × 420 mm          |
-| A4      | 210 × 297 mm          |
-| A5      | 148 × 210 mm          |
-| A6      | 105 × 148 mm          |
-| Letter  | 215.9 × 279.4 mm      |
-| Legal   | 215.9 × 355.6 mm      |
-| Tabloid | 279.4 × 431.8 mm      |
+| Group        | Sizes                                                |
+| ------------ | ---------------------------------------------------- |
+| ISO A        | A0, A1, A2, A3, A4, A5, A6, A7                       |
+| ISO B        | B3, B4, B5, B6                                       |
+| US           | Letter, Legal, Tabloid, Half Letter, Executive, ANSI C |
+| Photo & card | 3×5, 4×6, 5×7, 5×8, 8×10 in                          |
+| Art paper    | 9×12, 11×14, 12×12, 12×18, 18×24 in                  |
+| Postcards    | A6 (EU/UK), 3.5×5, 4×6, 4.25×6, 5×7, 6×9, 6×11 in    |
+| Envelopes    | DL, C4, C5, C6, #10                                  |
 
 Available options per template:
 
@@ -1425,7 +1424,7 @@ Together they give a more realistic preview of the finished plot. They also affe
 
 Paths that keep their own SVG colours (with **Show imported SVG colours on canvas** on) and separated bitmap inks keep their colours. With no page template, the canvas uses its usual blue preview colours.
 
-**Custom page sizes:** Edit `page-sizes.json` in the app config directory. Choose **File → Open page sizes file** to open it in your system editor.
+**Custom page sizes:** Click the pencil button at the end of the page controls to open the **Custom Page Sizes** dialog. Your sizes are listed on the left; click **+** (Add new) to create one (a name, and the width and height in millimetres or inches), or pick one of yours to edit or delete it. A newly created size is shown on the canvas straight away, and your sizes are listed first in the page menu, under **Custom**. The dialog opens on the page the canvas shows if it is one of yours. Sizes are stored portrait; use the toolbar's orientation button to turn the page. Deleting the size the canvas is showing removes the page from the canvas.
 
 ---
 

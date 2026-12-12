@@ -75,16 +75,37 @@ describe("pageTemplateSlice", () => {
     expect(store.getState().pageTemplate).toBeNull();
   });
 
-  it("setPageSizes replaces available sizes", () => {
+  it("setCustomPageSizes lists the custom sizes first, then the built-ins", () => {
     const store = makeStore();
     const customSizes = [
       { id: "poster", name: "Poster", widthMM: 500, heightMM: 700 },
-      { id: "mini", name: "Mini", widthMM: 120, heightMM: 80 },
+      { id: "mini", name: "Mini", widthMM: 80, heightMM: 120 },
     ];
 
-    store.getState().setPageSizes(customSizes);
+    store.getState().setCustomPageSizes(customSizes);
 
-    expect(store.getState().pageSizes).toEqual(customSizes);
+    expect(store.getState().customPageSizes).toEqual(customSizes);
+    expect(store.getState().pageSizes).toEqual([
+      ...customSizes.map((size) => ({ ...size, group: "Custom" })),
+      ...BUILT_IN_PAGE_SIZES,
+    ]);
+  });
+
+  it("a custom size with a built-in's id takes the built-in's place", () => {
+    const store = makeStore();
+
+    store.getState().setCustomPageSizes([{ id: "a4", name: "A4 (trimmed)", widthMM: 200, heightMM: 287 }]);
+
+    const a4s = store.getState().pageSizes.filter((size) => size.id === "a4");
+    expect(a4s).toEqual([{ id: "a4", name: "A4 (trimmed)", widthMM: 200, heightMM: 287, group: "Custom" }]);
+  });
+
+  it("changing the page sizes is not an undo step", () => {
+    const store = makeStore();
+
+    store.getState().setCustomPageSizes([{ id: "mini", name: "Mini", widthMM: 80, heightMM: 120 }]);
+
+    expect(store.getState().undoStack).toHaveLength(0);
   });
 
   describe("undo", () => {
