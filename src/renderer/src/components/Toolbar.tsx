@@ -45,7 +45,7 @@ export function Toolbar({
     pageTemplate,
     setPageTemplate,
     pageSizes,
-    setPageSizes,
+    setCustomPageSizes,
   } = useCanvasStore(useShallow(selectToolbarCanvasState));
 
   // ── Dialog state ──────────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ export function Toolbar({
     saveLayoutRef,
     closeLayoutRef,
     setShowAbout,
-    setPageSizes,
+    setCustomPageSizes,
     importsLength: imports.length,
     selectedImportId,
   });

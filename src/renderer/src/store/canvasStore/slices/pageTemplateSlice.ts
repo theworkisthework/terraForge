@@ -1,4 +1,4 @@
-import { BUILT_IN_PAGE_SIZES, type PageTemplate } from "../../../../../types";
+import { BUILT_IN_PAGE_SIZES, mergePageSizes, type PageTemplate } from "../../../../../types";
 import type { CanvasHistory } from "../history";
 import type { CanvasStateCreator, PageTemplateSlice } from "../types";
 
@@ -18,6 +18,7 @@ export const createPageTemplateSlice = (
 ): CanvasStateCreator<PageTemplateSlice> => (set, get) => ({
   pageTemplate: null,
   pageSizes: BUILT_IN_PAGE_SIZES,
+  customPageSizes: [],
 
   setPageTemplate: (template) => {
     const key = pageEditKey(get().pageTemplate, template);
@@ -28,8 +29,9 @@ export const createPageTemplateSlice = (
     }, key);
   },
 
-  setPageSizes: (sizes) =>
+  setCustomPageSizes: (sizes) =>
     set((state) => {
-      state.pageSizes = sizes;
+      state.customPageSizes = sizes;
+      state.pageSizes = mergePageSizes(sizes);
     }),
 });

@@ -2,6 +2,10 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { setAsideLegacyInkServiceStations } from "../features/machine/utils/legacyInkServiceStations";
 import type { LengthUnit } from "../utils/units";
+import { CUSTOM_PAGE_SIZE_GROUP } from "../../../types";
+
+/** The page menu's heading for starred sizes. */
+export const FAVOURITE_PAGE_SIZES_GROUP = "Favourites";
 
 /** How many lines the console keeps before dropping the oldest. */
 export const CONSOLE_BUFFER_LINES_DEFAULT = 500;
@@ -31,6 +35,10 @@ interface AppConfigState {
   vinylMicroJogMagnitudeMM: number;
   showInkServiceStationsOnCanvas: boolean;
   showGrid: boolean;
+  /** The page menu's sections left open, by heading. */
+  pageMenuOpenGroups: string[];
+  /** Page sizes starred in the page menu, by id, in the order starred. */
+  favouritePageSizeIds: string[];
   /** The unit lengths are shown and typed in. Everything is stored, and
    * G-code written, in millimetres whatever this is. */
   displayUnit: LengthUnit;
@@ -47,6 +55,8 @@ interface AppConfigState {
   setVinylMicroJogMagnitudeMM: (value: number) => void;
   setShowInkServiceStationsOnCanvas: (enabled: boolean) => void;
   setShowGrid: (visible: boolean) => void;
+  setPageMenuOpenGroups: (groups: string[]) => void;
+  toggleFavouritePageSize: (id: string) => void;
   setDisplayUnit: (unit: LengthUnit) => void;
 }
 
@@ -66,6 +76,8 @@ export const useAppConfigStore = create<AppConfigState>()(
       vinylMicroJogMagnitudeMM: 0.02,
       showInkServiceStationsOnCanvas: false,
       showGrid: true,
+      pageMenuOpenGroups: [FAVOURITE_PAGE_SIZES_GROUP, CUSTOM_PAGE_SIZE_GROUP],
+      favouritePageSizeIds: [],
       displayUnit: "mm",
       setEnablePerPathPasses: (enabled) =>
         set({ enablePerPathPasses: enabled }),
@@ -92,6 +104,11 @@ export const useAppConfigStore = create<AppConfigState>()(
       setShowInkServiceStationsOnCanvas: (enabled) =>
         set({ showInkServiceStationsOnCanvas: enabled }),
       setShowGrid: (visible) => set({ showGrid: visible }),
+      setPageMenuOpenGroups: (groups) => set({ pageMenuOpenGroups: groups }),
+      toggleFavouritePageSize: (id) =>
+        set(({ favouritePageSizeIds: ids }) => ({
+          favouritePageSizeIds: ids.includes(id) ? ids.filter((f) => f !== id) : [...ids, id],
+        })),
       setDisplayUnit: (unit) => set({ displayUnit: unit }),
     }),
     {

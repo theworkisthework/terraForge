@@ -7,7 +7,7 @@ interface ToolbarEffectsParams {
   saveLayoutRef: React.RefObject<() => void>;
   closeLayoutRef: React.RefObject<() => void>;
   setShowAbout: (v: boolean) => void;
-  setPageSizes: (sizes: PageSize[]) => void;
+  setCustomPageSizes: (sizes: PageSize[]) => void;
   importsLength: number;
   selectedImportId: string | null;
 }
@@ -25,7 +25,7 @@ export function useToolbarEffects({
   saveLayoutRef,
   closeLayoutRef,
   setShowAbout,
-  setPageSizes,
+  setCustomPageSizes,
   importsLength,
   selectedImportId,
 }: ToolbarEffectsParams) {
@@ -56,10 +56,8 @@ export function useToolbarEffects({
   // ── Load custom page sizes on mount ──────────────────────────────────────
   useEffect(() => {
     window.terraForge.config
-      .loadPageSizes()
-      .then((sizes) => {
-        if (sizes.length > 0) setPageSizes(sizes);
-      })
+      .loadCustomPageSizes()
+      .then(setCustomPageSizes)
       .catch(() => {
         /* keep built-in defaults */
       });

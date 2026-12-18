@@ -4,6 +4,7 @@ import type {
   AppConfig,
   MachineConfig,
   MachineStatus,
+  PageSize,
   RemoteFile,
   BackgroundTask,
   RendererPluginScan,
@@ -177,8 +178,8 @@ const config: TerraForgeAPI["config"] = {
   exportConfigs: () => invoke<string | null>("config:exportConfigs"),
   importConfigs: () =>
     invoke<{ added: number; skipped: number }>("config:importConfigs"),
-  loadPageSizes: () => invoke("config:loadPageSizes"),
-  openPageSizesFile: () => invoke("config:openPageSizesFile"),
+  loadCustomPageSizes: () => invoke<PageSize[]>("config:loadCustomPageSizes"),
+  saveCustomPageSizes: (sizes) => invoke<void>("config:saveCustomPageSizes", sizes),
 };
 
 // ─── App API ─────────────────────────────────────────────────────────────────

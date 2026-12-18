@@ -83,9 +83,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs,
       updateConfigs: updateConfigsWith(loadConfigs, saveConfigs),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     await mocks.handlers.get("config:saveMachineConfig")?.({}, updated);
@@ -107,9 +106,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs,
       updateConfigs: updateConfigsWith(loadConfigs, saveConfigs),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     await mocks.handlers.get("config:saveMachineConfig")?.({}, created);
@@ -132,9 +130,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs,
       updateConfigs: updateConfigsWith(loadConfigs, saveConfigs),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     await mocks.handlers.get("config:deleteMachineConfig")?.({}, "cfg-1");
@@ -171,9 +168,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs,
       updateConfigs: updateConfigsWith(loadConfigs, saveConfigs),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     const result = await mocks.handlers.get("config:importConfigs")?.();
@@ -207,9 +203,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs,
       updateConfigs: updateConfigsWith(loadConfigs, saveConfigs),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     const result = await mocks.handlers.get("config:importConfigs")?.();
@@ -234,9 +229,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs,
       updateConfigs: vi.fn().mockResolvedValue(undefined),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     const result = await mocks.handlers.get("config:exportConfigs")?.();
@@ -261,9 +255,8 @@ describe("registerConfigIpcHandlers", () => {
       saveAppConfig: vi.fn(),
       loadConfigs: vi.fn().mockResolvedValue([]),
       updateConfigs: vi.fn().mockResolvedValue(undefined),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath: join(tempDir, "page-sizes.json"),
-      builtInPageSizes: [],
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes: vi.fn().mockResolvedValue(undefined),
     });
 
     await expect(
@@ -271,27 +264,56 @@ describe("registerConfigIpcHandlers", () => {
     ).rejects.toThrow("Not a valid JSON file.");
   });
 
-  it("creates page-sizes file on open if it does not exist", async () => {
-    const pageSizesPath = join(tempDir, "page-sizes.json");
-    const builtInPageSizes = [
-      { id: "a4", name: "A4", widthMM: 210, heightMM: 297 },
-    ];
-
+  function registerWithPageSizes(
+    loadCustomPageSizes = vi.fn().mockResolvedValue([]),
+    saveCustomPageSizes = vi.fn().mockResolvedValue(undefined),
+  ) {
     registerConfigIpcHandlers({
       getMainWindow: () => ({}) as any,
       loadAppConfig: vi.fn(),
       saveAppConfig: vi.fn(),
       loadConfigs: vi.fn().mockResolvedValue([]),
       updateConfigs: vi.fn().mockResolvedValue(undefined),
-      loadPageSizes: vi.fn().mockResolvedValue([]),
-      pageSizesPath,
-      builtInPageSizes,
+      loadCustomPageSizes,
+      saveCustomPageSizes,
+    });
+    return { loadCustomPageSizes, saveCustomPageSizes };
+  }
+
+  it("loads the custom page sizes", async () => {
+    const sizes = [{ id: "card", name: "Card", widthMM: 100, heightMM: 150 }];
+    registerWithPageSizes(vi.fn().mockResolvedValue(sizes));
+
+    await expect(mocks.handlers.get("config:loadCustomPageSizes")?.({})).resolves.toEqual(sizes);
+  });
+
+  it("refuses custom page sizes that are not a list, rather than saving none", async () => {
+    const { saveCustomPageSizes } = registerWithPageSizes();
+
+    expect(() => mocks.handlers.get("config:saveCustomPageSizes")?.({}, { id: "card" })).toThrow(/must be a list/);
+    expect(saveCustomPageSizes).not.toHaveBeenCalled();
+  });
+
+  it("saves only the usable custom page sizes it is sent", async () => {
+    const saveCustomPageSizes = vi.fn().mockResolvedValue(undefined);
+    registerConfigIpcHandlers({
+      getMainWindow: () => ({}) as any,
+      loadAppConfig: vi.fn(),
+      saveAppConfig: vi.fn(),
+      loadConfigs: vi.fn().mockResolvedValue([]),
+      updateConfigs: vi.fn().mockResolvedValue(undefined),
+      loadCustomPageSizes: vi.fn().mockResolvedValue([]),
+      saveCustomPageSizes,
     });
 
-    await mocks.handlers.get("config:openPageSizesFile")?.();
+    await mocks.handlers.get("config:saveCustomPageSizes")?.({}, [
+      { id: "card", name: "Card", widthMM: 150, heightMM: 100 },
+      { id: "bad", name: "Bad", widthMM: -1, heightMM: 100 },
+      "nonsense",
+    ]);
 
-    expect(mocks.openPath).toHaveBeenCalledWith(pageSizesPath);
-    const fileContents = await readFile(pageSizesPath, "utf-8");
-    expect(JSON.parse(fileContents)).toEqual(builtInPageSizes);
+    expect(saveCustomPageSizes).toHaveBeenCalledWith([
+      { id: "card", name: "Card", widthMM: 100, heightMM: 150 },
+    ]);
   });
 });

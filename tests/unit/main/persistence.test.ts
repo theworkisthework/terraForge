@@ -3,7 +3,6 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import {
-  BUILT_IN_PAGE_SIZES,
   DEFAULT_APP_CONFIG,
   DEFAULT_MACHINE_CONFIGS,
   createPersistence,
@@ -91,27 +90,84 @@ describe("main config persistence", () => {
     );
   });
 
-  it("creates page-sizes.json with defaults and returns cloned values", async () => {
-    const persistence = createPersistence(tempDir);
+  describe("custom page sizes", () => {
+    const pageSizesPath = () => join(tempDir, "page-sizes.json");
 
-    const first = await persistence.loadPageSizes();
-    first[0].name = "Mutated";
+    it("are none, and no file is written, when page-sizes.json is missing", async () => {
+      expect(await createPersistence(tempDir).loadCustomPageSizes()).toEqual([]);
+      expect(await readdir(tempDir)).toEqual([]);
+    });
 
-    const second = await persistence.loadPageSizes();
+    it("round-trip, kept portrait", async () => {
+      const persistence = createPersistence(tempDir);
+      await persistence.saveCustomPageSizes([
+        { id: "card", name: "Card", widthMM: 150, heightMM: 100 },
+      ]);
 
-    expect(second[0].name).toBe(BUILT_IN_PAGE_SIZES[0].name);
-    expect(second).not.toBe(first);
-  });
+      expect(await createPersistence(tempDir).loadCustomPageSizes()).toEqual([
+        { id: "card", name: "Card", widthMM: 100, heightMM: 150 },
+      ]);
+    });
 
-  it("falls back to built-in page sizes when page-sizes.json is malformed", async () => {
-    const pageSizesPath = join(tempDir, "page-sizes.json");
-    await writeFile(pageSizesPath, "{not-valid-json", "utf-8");
+    it("drop the copies of built-in sizes an older file was seeded with, but keep edited ones", async () => {
+      await writeFile(
+        pageSizesPath(),
+        JSON.stringify([
+          { id: "a2", name: "A2", widthMM: 420, heightMM: 594 },
+          { id: "letter", name: "Letter", widthMM: 215.9, heightMM: 279.4 },
+          { id: "a4", name: "A4 trimmed", widthMM: 200, heightMM: 287 },
+          { id: "postcard", name: "Postcard", widthMM: 105, heightMM: 148 },
+        ]),
+        "utf-8",
+      );
 
-    const persistence = createPersistence(tempDir);
-    const result = await persistence.loadPageSizes();
+      expect(await createPersistence(tempDir).loadCustomPageSizes()).toEqual([
+        { id: "a4", name: "A4 trimmed", widthMM: 200, heightMM: 287 },
+        { id: "postcard", name: "Postcard", widthMM: 105, heightMM: 148 },
+      ]);
+    });
 
-    expect(result).toHaveLength(BUILT_IN_PAGE_SIZES.length);
-    expect(result).toEqual(BUILT_IN_PAGE_SIZES);
+    it("leave out unusable entries and repeated ids", async () => {
+      await writeFile(
+        pageSizesPath(),
+        JSON.stringify([
+          { id: "ok", name: "OK", widthMM: 100, heightMM: 200 },
+          { id: "ok", name: "Again", widthMM: 100, heightMM: 200 },
+          { id: "zero", name: "Zero", widthMM: 0, heightMM: 200 },
+          { id: "unnamed", name: " ", widthMM: 100, heightMM: 200 },
+          { name: "No id", widthMM: 100, heightMM: 200 },
+          { id: "text", name: "Text", widthMM: "100", heightMM: 200 },
+          null,
+        ]),
+        "utf-8",
+      );
+
+      expect(await createPersistence(tempDir).loadCustomPageSizes()).toEqual([
+        { id: "ok", name: "OK", widthMM: 100, heightMM: 200 },
+      ]);
+    });
+
+    it("are none when page-sizes.json is not a list, which is set aside and reported", async () => {
+      await writeFile(pageSizesPath(), JSON.stringify({ id: "card", name: "Card" }), "utf-8");
+      const reports: CorruptFileReport[] = [];
+
+      const persistence = createPersistence(tempDir, { onCorruptFile: (r) => reports.push(r) });
+
+      expect(await persistence.loadCustomPageSizes()).toEqual([]);
+      expect(reports).toHaveLength(1);
+      expect(reports[0].backupPath).toBeTruthy();
+    });
+
+    it("are none when page-sizes.json is malformed, which is set aside and reported", async () => {
+      await writeFile(pageSizesPath(), "{not-valid-json", "utf-8");
+      const reports: CorruptFileReport[] = [];
+
+      const persistence = createPersistence(tempDir, { onCorruptFile: (r) => reports.push(r) });
+
+      expect(await persistence.loadCustomPageSizes()).toEqual([]);
+      expect(reports).toHaveLength(1);
+      expect(reports[0].path).toBe(pageSizesPath());
+    });
   });
 
   describe("saving", () => {
