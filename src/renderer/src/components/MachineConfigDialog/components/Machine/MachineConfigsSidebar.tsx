@@ -61,7 +61,7 @@ export function MachineConfigsSidebar({
           </SortableContext>
         </DndContext>
         {isNew && (
-          <div className="px-4 py-2 text-sm bg-accent text-white truncate">
+          <div className="px-4 py-2 text-sm bg-accent text-on-accent truncate">
             New Machine
           </div>
         )}

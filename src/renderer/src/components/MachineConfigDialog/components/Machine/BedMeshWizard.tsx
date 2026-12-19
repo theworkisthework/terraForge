@@ -134,7 +134,7 @@ function Stepper({
                   disabled={!done || disabled}
                   className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold transition-colors ${
                     done
-                      ? "bg-accent text-white hover:bg-accent-hover disabled:opacity-60"
+                      ? "bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-60"
                       : current
                         ? "bg-panel text-accent ring-2 ring-accent ring-offset-2 ring-offset-panel"
                         : "bg-secondary text-content-faint"

@@ -43,7 +43,9 @@ export function SortableConfigItem({
       <span
         {...attributes}
         {...listeners}
-        className="px-2 py-2 cursor-grab active:cursor-grabbing text-content-faint group-hover:text-content-muted flex-shrink-0 select-none"
+        className={`px-2 py-2 cursor-grab active:cursor-grabbing flex-shrink-0 select-none ${
+          isSelected ? "text-on-accent/70" : "text-content-faint group-hover:text-content-muted"
+        }`}
         title="Drag to reorder"
       >
         <GripVertical size={14} />
@@ -51,7 +53,7 @@ export function SortableConfigItem({
       <button
         onClick={onSelect}
         className={`flex-1 text-left py-2 pr-4 text-sm transition-colors truncate min-w-0 ${
-          isSelected ? "text-white" : "text-content"
+          isSelected ? "text-on-accent" : "text-content"
         }`}
       >
         {config.name}

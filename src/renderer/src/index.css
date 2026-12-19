@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* terraPen type, bundled so it works offline and within the CSP. */
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/jetbrains-mono";
 
 /* ── Semantic design tokens ──────────────────────────────────────────────────
    Dark theme is the default (:root).
@@ -9,50 +12,55 @@
 ────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  /* ── Dark theme (default) ── */
-  --tf-bg-app: #1a1a2e;
-  --tf-bg-panel: #16213e;
-  --tf-bg-secondary: #0f3460;
-  --tf-bg-secondary-hover: #1a4a8a;
-  --tf-bg-secondary-active: #0a2040;
-  --tf-bg-terminal: #0d1117;
-  --tf-border: #5c7a9e;
-  --tf-text: #e0e0e0;
-  --tf-text-muted: #9ca3af;
-  --tf-text-faint: #818ea5;
-  /* Accent (also available as --tf-accent for SVG attributes) */
-  --tf-accent: #e94560;
-  --tf-accent-hover: #c73d56;
+  /* ── Dark theme (default): terraPen shell green with lime, as plotterLens ── */
+  --tf-bg-app: #17321b;
+  --tf-bg-panel: #112815;
+  --tf-bg-secondary: #214a29;
+  --tf-bg-secondary-hover: #2a5a33;
+  --tf-bg-secondary-active: #1a3d20;
+  --tf-bg-terminal: #0b1d0e;
+  --tf-border: #5a8c62;
+  --tf-text: #eef5ef;
+  --tf-text-muted: #a9c4ae;
+  --tf-text-faint: #8fb096;
+  /* Accent (also available as --tf-accent for SVG attributes). Text and
+     icons on an accent background use --tf-accent-ink (text-on-accent):
+     lime needs dark ink. */
+  --tf-accent: #e5f15c;
+  --tf-accent-hover: #d3e04b;
+  --tf-accent-ink: #17321b;
   /* File browser panel variants */
-  --tf-fs-blue-bg: #0a1628;
-  --tf-fs-blue-border: #0f3460;
-  --tf-fs-blue-text: #60a0ff;
-  --tf-fs-purple-bg: #1a0d1a;
-  --tf-fs-purple-border: #3d1060;
-  --tf-fs-purple-text: #c084fc;
+  --tf-fs-blue-bg: #0f2a2e;
+  --tf-fs-blue-border: #1f4f5a;
+  --tf-fs-blue-text: #7ab8ff;
+  --tf-fs-purple-bg: #24182c;
+  --tf-fs-purple-border: #4a2a63;
+  --tf-fs-purple-text: #d0a0ff;
   /* File row selected state */
-  --tf-file-selected: #1a3a6e;
-  --tf-file-selected-hover: #1f4480;
-  /* Bed mesh heat map: one blue ramp, the low end receding toward the
-     surface (dark here, light in the light theme). */
-  --tf-mesh-low: #184f95;
-  --tf-mesh-high: #cde2fb;
+  --tf-file-selected: #2b5a33;
+  --tf-file-selected-hover: #336a3c;
+  /* Bed mesh heat map: one green-to-lime ramp, the low end receding toward
+     the surface (dark here, light in the light theme). */
+  --tf-mesh-low: #24502c;
+  --tf-mesh-high: #e5f15c;
 }
 
 :root.light {
-  /* ── Light theme ── */
-  --tf-bg-app: #f0f2f9;
+  /* ── Light theme: paper with terraPen green; lime is too pale to read
+     on white, so the accent is the shell green instead. ── */
+  --tf-bg-app: #f3f6ef;
   --tf-bg-panel: #ffffff;
-  --tf-bg-secondary: #dde4f5;
-  --tf-bg-secondary-hover: #c5d0ec;
-  --tf-bg-secondary-active: #b0bdd4;
-  --tf-bg-terminal: #f6f8fa;
-  --tf-border: #7584a8;
-  --tf-text: #1a1e2e;
-  --tf-text-muted: #5a6080;
-  --tf-text-faint: #5d6e88;
-  --tf-accent: #b82d45;
-  --tf-accent-hover: #9a2539;
+  --tf-bg-secondary: #e1ead9;
+  --tf-bg-secondary-hover: #cfdcc5;
+  --tf-bg-secondary-active: #bccdb0;
+  --tf-bg-terminal: #f6f8f4;
+  --tf-border: #71907a;
+  --tf-text: #17321b;
+  --tf-text-muted: #4a634e;
+  --tf-text-faint: #56705b;
+  --tf-accent: #2c6b37;
+  --tf-accent-hover: #21522a;
+  --tf-accent-ink: #ffffff;
   /* File browser panel variants */
   --tf-fs-blue-bg: #e8f0ff;
   --tf-fs-blue-border: #93b4e8;
@@ -61,11 +69,11 @@
   --tf-fs-purple-border: #c4a0e0;
   --tf-fs-purple-text: #7c3aed;
   /* File row selected state */
+  --tf-file-selected: #cfe0c2;
+  --tf-file-selected-hover: #bdd3ad;
   /* Bed mesh heat map (see :root) */
-  --tf-mesh-low: #cde2fb;
-  --tf-mesh-high: #184f95;
-  --tf-file-selected: #bfcff0;
-  --tf-file-selected-hover: #a8bde8;
+  --tf-mesh-low: #eef6d6;
+  --tf-mesh-high: #2c6b37;
 }
 
 /* Map semantic tokens to Tailwind utility classes via @theme inline.
@@ -86,8 +94,10 @@
   /* Per-theme accent — resolved from :root / :root.light tokens */
   --color-accent: var(--tf-accent);
   --color-accent-hover: var(--tf-accent-hover);
-  /* Mono font */
-  --font-family-mono: "JetBrains Mono", "Fira Code", monospace;
+  --color-on-accent: var(--tf-accent-ink);
+  /* terraPen type (Tailwind v4 reads --font-sans / --font-mono) */
+  --font-sans: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 @layer base {
@@ -105,12 +115,7 @@
     overflow: hidden;
     background-color: var(--tf-bg-app);
     color: var(--tf-text);
-    font-family:
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+    font-family: var(--font-sans);
     font-size: 14px;
   }
 

@@ -44,7 +44,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 700,
     show: false,
-    backgroundColor: "#1a1a2e",
+    backgroundColor: "#17321b",
     icon: resolveWindowIconPath(),
     // Use a standard framed title bar on macOS so traffic lights stay in
     // native chrome instead of overlapping renderer content.
